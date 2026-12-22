@@ -70,7 +70,10 @@ func _test_mode_aware_bounds() -> void:
 	_expect("or_less" in _get_property_hint(ramp, &"depth"), "Depth Inspector hint must expose authored values below the effective minimum")
 	ramp.height = per_step_minimum
 	ramp.depth = per_step_minimum
+	var relisted := [false]
+	ramp.property_list_changed.connect(func(): relisted[0] = true)
 	ramp.steps = 4
+	_expect(not relisted[0], "Changing steps must not rebuild the Inspector, which ends a slider drag")
 	_expect_tiny_step_state(ramp, 4, "Reduced count")
 	ramp.height = 0.0
 	ramp.depth = -1.0

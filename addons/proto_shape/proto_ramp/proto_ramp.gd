@@ -401,7 +401,6 @@ func set_steps(value: int) -> void:
 	_steps = max(1, value)
 	if is_entered_tree:
 		_normalize_dimensions()
-	notify_property_list_changed()
 	refresh_shape()
 	step_count_changed.emit()
 	update_gizmos()
