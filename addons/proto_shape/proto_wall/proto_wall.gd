@@ -579,8 +579,7 @@ func _get_bezier_points(index: int, next_index: int) -> Array:
 func _append_vertical_spike_segment(index: int, next_index: int) -> bool:
 	if not _is_vertical_spike_corner(index) and not _is_vertical_spike_corner(next_index):
 		return false
-	if sampled_path_points.is_empty():
-		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), true, _get_control_segment_forward(index, next_index))
+	_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), true, _get_control_segment_forward(index, next_index))
 	_append_line_samples(curve.get_point_position(index), curve.get_point_position(next_index), curve.get_point_tilt(index), curve.get_point_tilt(next_index))
 	return true
 
@@ -593,9 +592,7 @@ func _build_curve_sampled_path(get_points: Callable, sample: Callable, tangent: 
 			continue
 		var points: Array = get_points.call(index, next_index)
 		var steps := maxi(1, ceili(_estimate_curve_length(sample, points, length_steps) / path_sample_spacing))
-		var first := 0 if index == 0 else 1
-		var last := steps - 1 if is_curve_closed() and index == segment_count - 1 else steps
-		for step in range(first, last + 1):
+		for step in range(steps + 1):
 			var t := float(step) / float(steps)
 			_append_sample(
 				sample.callv(points + [t]),
@@ -611,8 +608,7 @@ func _build_parallel_transport_bezier_sampled_path() -> void:
 		if _append_vertical_spike_segment(index, next_index):
 			continue
 		var points := _get_bezier_points(index, next_index)
-		if index == 0:
-			_append_sample(points[0], curve.get_point_tilt(index), true, _sample_bezier_tangent.callv(points + [0.0]))
+		_append_sample(points[0], curve.get_point_tilt(index), true, _sample_bezier_tangent.callv(points + [0.0]))
 		_append_adaptive_bezier_samples.callv(points + [0.0, 1.0, curve.get_point_tilt(index), curve.get_point_tilt(next_index), 0])
 
 func _append_adaptive_bezier_samples(
@@ -989,17 +985,23 @@ func _append_sample(point: Vector3, tilt: float, keep: bool = false, forward: Ve
 	if not sampled_path_points.is_empty() and sampled_path_points[sampled_path_points.size() - 1].distance_squared_to(point) <= 0.000001:
 		if keep:
 			sampled_path_keep[sampled_path_keep.size() - 1] = true
-		if forward.length_squared() > 0.000001:
-			sampled_path_forwards[sampled_path_forwards.size() - 1] = forward.normalized()
+		_blend_sample_forward(sampled_path_forwards.size() - 1, forward)
 		return
 	sampled_path_points.append(point)
 	sampled_path_tilts.append(tilt)
 	sampled_path_forwards.append(forward.normalized() if forward.length_squared() > 0.000001 else Vector3.ZERO)
 	sampled_path_keep.append(keep)
 
+# Where two segments meet, the bisector keeps both at full thickness.
+func _blend_sample_forward(index: int, forward: Vector3) -> void:
+	sampled_path_forwards[index] = _blend_forwards(sampled_path_forwards[index], forward, 0.5)
+
 func _remove_closed_duplicate_sample() -> void:
 	var last := sampled_path_points.size() - 1
 	if is_curve_closed() and last > 0 and sampled_path_points[0].distance_squared_to(sampled_path_points[last]) <= 0.000001:
+		# Corner modes already start with their final direction.
+		if not _uses_corner_settings():
+			_blend_sample_forward(0, sampled_path_forwards[last])
 		_remove_sample(last)
 
 func _remove_sample(index: int) -> void:
@@ -1605,7 +1607,8 @@ func _build_sweep_sections(profile: PackedVector2Array) -> Array:
 	return sections
 
 func _get_sweep_section_side_scale(index: int) -> float:
-	if not _is_control_polyline() or sampled_path_points.size() < 3:
+	var mitered := _is_control_polyline() or path_interpolation in [PathInterpolation.BEZIER, PathInterpolation.PARALLEL_TRANSPORT_BEZIER]
+	if not mitered or sampled_path_points.size() < 3:
 		return 1.0
 	if not is_curve_closed() and (index <= 0 or index >= sampled_path_points.size() - 1):
 		return 1.0

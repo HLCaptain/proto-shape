@@ -348,6 +348,8 @@ func _test_solid_volumes() -> void:
 	})
 	for mode: int in [ProtoWall.PathInterpolation.CORNER_ROUNDED, ProtoWall.PathInterpolation.FILLET_PATH, ProtoWall.PathInterpolation.ARC_LINE]:
 		_check_solid_volume([Vector3.ZERO, Vector3(10, 0, 0), Vector3(10, 0, 1)], {"path_interpolation": mode, "corner_rounding": 0.0})
+	for mode: int in [ProtoWall.PathInterpolation.BEZIER, ProtoWall.PathInterpolation.PARALLEL_TRANSPORT_BEZIER]:
+		_check_solid_volume(straight + [Vector3(4, 0, 4), Vector3(0, 0, 4)], {"path_interpolation": mode}, true)
 
 # A mitered centered wall has exactly the volume of its unbent path.
 func _check_solid_volume(points: Array, settings: Dictionary, closed: bool = false) -> void:
