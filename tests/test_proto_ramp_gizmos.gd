@@ -157,7 +157,7 @@ func _check_noop_and_clamped_undo(plugin, gizmos, ramp, camera: Camera3D) -> voi
 	handle = gizmos._get_handle_positions()[handle_id]
 	camera.look_at(ramp.global_transform * handle)
 	_expect(gizmos.begin_arrow_drag(plugin, handle_id, camera, camera.unproject_position(ramp.global_transform * handle)), "Clamped drag begins")
-	var opposite_target: Vector3 = handle - gizmos._get_width_drag_axis() * 2.0
+	var opposite_target: Vector3 = handle - gizmos._get_handle_drag_axis(handle_id) * 2.0
 	gizmos.set_arrow_drag(plugin, handle_id, camera, camera.unproject_position(ramp.global_transform * opposite_target))
 	_expect(is_equal_approx(ramp.width, ProtoRamp.MIN_DIMENSION), "Drag through the anchor applies the Ramp minimum")
 	_expect(is_equal_approx(gizmos.end_offset, gizmos._get_current_handle_offset(handle_id)), "Drag end stores the applied handle position")
@@ -179,7 +179,7 @@ func _check_noop_and_clamped_undo(plugin, gizmos, ramp, camera: Camera3D) -> voi
 	handle = gizmos._get_handle_positions()[handle_id]
 	camera.look_at(ramp.global_transform * handle)
 	_expect(gizmos.begin_arrow_drag(plugin, handle_id, camera, camera.unproject_position(ramp.global_transform * handle)), "Already-clamped drag begins")
-	opposite_target = handle - gizmos._get_width_drag_axis() * 2.0
+	opposite_target = handle - gizmos._get_handle_drag_axis(handle_id) * 2.0
 	gizmos.set_arrow_drag(plugin, handle_id, camera, camera.unproject_position(ramp.global_transform * opposite_target))
 	gizmos.commit_arrow_drag(plugin, handle_id, false)
 	_expect(history.get_version() == version_before, "Drag clamped to its existing value creates no action")
