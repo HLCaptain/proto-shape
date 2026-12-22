@@ -18,6 +18,8 @@ func attach_ramp(node: ProtoRamp) -> void:
 	ramp = node
 
 func remove_ramp() -> void:
+	if is_editing:
+		_set_handle_value(debug_gizmo_handler_id, start_value)
 	_clear_edit_state()
 	ramp = null
 

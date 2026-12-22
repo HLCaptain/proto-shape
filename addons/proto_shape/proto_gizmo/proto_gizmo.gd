@@ -207,6 +207,7 @@ func _begin_arrow_drag(node: Node3D, arrow_id: int, camera: Camera3D, screen_pos
 		return false
 	drag_node = node
 	drag_arrow_id = arrow_id
+	node.tree_exiting.connect(_commit_arrow_drag.bind(true), CONNECT_ONE_SHOT)
 	_update_node_gizmos(node)
 	return true
 
@@ -218,6 +219,8 @@ func _commit_arrow_drag(cancel: bool) -> void:
 	var arrow_id := drag_arrow_id
 	drag_node = null
 	drag_arrow_id = -1
+	if node != null and node.tree_exiting.is_connected(_commit_arrow_drag):
+		node.tree_exiting.disconnect(_commit_arrow_drag)
 	_call_arrow_method(node, &"commit_arrow_drag", [self, arrow_id, cancel])
 	_update_node_gizmos(node)
 

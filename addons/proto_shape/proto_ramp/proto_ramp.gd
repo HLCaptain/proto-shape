@@ -584,13 +584,13 @@ func _enter_tree() -> void:
 	is_entered_tree = true
 
 func _exit_tree() -> void:
+	if Engine.is_editor_hint() and gizmos != null:
+		gizmos.remove_ramp()
 	# Remove all children
 	if shape_polygon != null:
 		if shape_polygon.get_parent() == self:
 			remove_child(shape_polygon)
 		shape_polygon.queue_free()
-	if Engine.is_editor_hint() and gizmos != null:
-		gizmos.remove_ramp()
 
 func equals(other: ProtoRamp) -> bool:
 	if other is ProtoRamp:

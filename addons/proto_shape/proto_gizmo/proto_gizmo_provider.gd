@@ -20,7 +20,10 @@ var properties: Dictionary = {}
 func attach_shape(node: Node3D) -> void:
 	shape = node
 
+# Runs in the shape's _exit_tree(), before the plugin can cancel an open drag.
 func remove_shape() -> void:
+	if editing_handle != 0:
+		shape.set(properties[editing_handle], start_value)
 	editing_handle = 0
 	shape = null
 

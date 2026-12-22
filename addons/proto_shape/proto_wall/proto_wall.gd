@@ -315,7 +315,6 @@ func _changed(changed: Signal, path_dirty := false, relist := false) -> void:
 	update_gizmos()
 
 func get_proto_gizmo_provider() -> Variant:
-	_ensure_gizmos()
 	return gizmos
 
 func get_proto_gizmo_selection_nodes() -> Array:
@@ -443,7 +442,9 @@ func get_rail_center_height(index: int) -> float:
 	return lerp(bottom_center, top_center, ratio)
 
 func _enter_tree() -> void:
-	_ensure_gizmos()
+	if Engine.is_editor_hint():
+		gizmos = load("res://addons/proto_shape/proto_wall/proto_wall_gizmos.gd").new()
+		gizmos.attach_shape(self)
 	_ensure_default_curve()
 	if not curve_changed.is_connected(_on_curve_changed):
 		curve_changed.connect(_on_curve_changed)
@@ -451,20 +452,12 @@ func _enter_tree() -> void:
 	refresh_shape()
 
 func _exit_tree() -> void:
+	if gizmos != null:
+		gizmos.remove_shape()
 	if curve_changed.is_connected(_on_curve_changed):
 		curve_changed.disconnect(_on_curve_changed)
 	_clear_generated_shapes()
-	if Engine.is_editor_hint() and gizmos != null:
-		gizmos.remove_shape()
-		gizmos = null
 	deferred_gizmo_update_pending = false
-
-func _ensure_gizmos() -> void:
-	if not Engine.is_editor_hint() or gizmos != null:
-		return
-	var ProtoWallGizmos = load("res://addons/proto_shape/proto_wall/proto_wall_gizmos.gd")
-	gizmos = ProtoWallGizmos.new()
-	gizmos.attach_shape(self)
 
 func _queue_gizmo_update() -> void:
 	if not Engine.is_editor_hint() or deferred_gizmo_update_pending:
