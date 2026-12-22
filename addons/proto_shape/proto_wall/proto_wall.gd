@@ -1308,8 +1308,8 @@ func _create_posts() -> void:
 			fitted.material = material
 			post = fitted
 		else:
-			# Fixed Up has no usable horizontal footprint on vertical segments.
-			# Keep the existing box behavior instead of emitting a collapsed mesh.
+			# Vertical Fixed Up segments have no horizontal footprint and tight
+			# bends fold over: use a box instead of emitting a collapsed mesh.
 			var box := CSGBox3D.new()
 			box.size = Vector3(thickness, height, post_width)
 			box.material = material
@@ -1340,11 +1340,16 @@ func _get_post_path_distances() -> PackedFloat32Array:
 		distances.append(distances[distances.size() - 1] + distance)
 	return distances
 
-func _is_degenerate_post_span(index: int) -> bool:
-	if path_orientation != PathOrientation.FIXED_UP:
-		return false
-	var delta := sampled_path_points[(index + 1) % sampled_path_points.size()] - sampled_path_points[index]
-	return Vector2(delta.x, delta.z).length_squared() <= MIN_DIMENSION * MIN_DIMENSION
+func _is_degenerate_post_span(index: int, sections: Array) -> bool:
+	var next := (index + 1) % sections.size()
+	var delta := sampled_path_points[next] - sampled_path_points[index]
+	if path_orientation == PathOrientation.FIXED_UP and Vector2(delta.x, delta.z).length_squared() <= MIN_DIMENSION * MIN_DIMENSION:
+		return true
+	# On the inside of a tight bend an edge runs backwards and turns the post inside out.
+	for corner in range(sections[index].size()):
+		if (sections[next][corner] - sections[index][corner]).dot(delta) <= 0.000001:
+			return true
+	return false
 
 func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32Array) -> ArrayMesh:
 	var length := distances[distances.size() - 1]
@@ -1352,7 +1357,7 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 		return null
 	if is_curve_closed() and (post_width >= length or is_equal_approx(post_width, length)):
 		for index in range(sections.size()):
-			if _is_degenerate_post_span(index):
+			if _is_degenerate_post_span(index, sections):
 				return null
 		return _create_swept_meshes([_create_wall_profile(thickness, 0.0, height)])
 
@@ -1372,7 +1377,7 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 	var last_cap := PackedVector3Array()
 	var count := sections.size()
 	if not is_curve_closed() and from < 0.0:
-		if _is_degenerate_post_span(0):
+		if _is_degenerate_post_span(0, sections):
 			return null
 		var extension := (sampled_path_points[1] - sampled_path_points[0]) * (from / distances[1])
 		var extended := Transform3D(Basis(), extension) * (sections[0] as PackedVector3Array)
@@ -1391,7 +1396,7 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 		var low := clampf((from - start) / (end - start), 0.0, 1.0)
 		var high := clampf((to - start) / (end - start), 0.0, 1.0)
 		if high > low:
-			if _is_degenerate_post_span(index):
+			if _is_degenerate_post_span(index, sections):
 				return null
 			var next: PackedVector3Array = sections[(index + 1) % count]
 			_append_post_span(vertices, normals, indices, sections[index], next, low, high)
@@ -1401,7 +1406,7 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 		virtual_index += 1
 
 	if not is_curve_closed() and to > length:
-		if _is_degenerate_post_span(count - 2):
+		if _is_degenerate_post_span(count - 2, sections):
 			return null
 		var extension := (sampled_path_points[count - 1] - sampled_path_points[count - 2]) * ((to - length) / (length - distances[count - 2]))
 		var extended := Transform3D(Basis(), extension) * (sections[count - 1] as PackedVector3Array)
@@ -1468,7 +1473,8 @@ func _append_post_cap(vertices: PackedVector3Array, normals: PackedVector3Array,
 			_append_post_triangle(vertices, normals, indices, center, section[index], section[next])
 
 func _append_post_triangle(vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array, a: Vector3, b: Vector3, c: Vector3) -> void:
-	if (b - a).cross(c - a).length_squared() > 1.0e-20:
+	# CSG rejects open meshes, so a flat triangle with three corners has to stay.
+	if a != b and b != c and c != a:
 		_add_mesh_triangle(vertices, normals, indices, a, b, c)
 
 func _create_wall_profile(width: float, bottom: float, top: float) -> PackedVector2Array:

@@ -21,6 +21,7 @@ func _run() -> void:
 	await process_frame
 	await _test_tilted_and_full_loop()
 	_test_duplicated_rail()
+	await _test_folded_posts()
 	if failures == 0:
 		print("PASS: fitted wall posts")
 	quit(1 if failures else 0)
@@ -161,6 +162,23 @@ func _test_duplicated_rail() -> void:
 	_check(copy.get_child_count() == copy.generated_shapes.size(), "A duplicated rail replaces every copied post")
 	wall.queue_free()
 	copy.queue_free()
+
+func _test_folded_posts() -> void:
+	for step: Vector3 in [Vector3(0, 2, 2), Vector3(0, 2, 4)]:
+		for mode in ProtoWall.PathInterpolation.values():
+			var wall: Variant = _make_wall([Vector3.ZERO, Vector3(0, 0, 2), step, step + Vector3(0, 0, 3)])
+			wall.path_orientation = ProtoWall.PathOrientation.PATH_PERPENDICULAR
+			wall.path_interpolation = mode
+			wall.height = 2.0
+			wall.post_count = 9
+			await process_frame
+			for post: CSGPrimitive3D in wall.generated_shapes.slice(2):
+				var faces: PackedVector3Array = post.get_meshes()[1].get_faces()
+				var volume := 0.0
+				for index in range(0, faces.size(), 3):
+					volume -= faces[index].dot(faces[index + 1].cross(faces[index + 2])) / 6.0
+				_check(volume > 0.01, "Post at a step to %s in mode %d has volume %f" % [step, mode, volume])
+			wall.queue_free()
 
 func _check_top_fit(wall: Variant, posts: Array, straight_slope: bool = false) -> void:
 	var rail: Array = wall.generated_shapes[0].mesh.surface_get_arrays(0)
