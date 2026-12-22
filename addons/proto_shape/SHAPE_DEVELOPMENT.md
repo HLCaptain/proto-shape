@@ -1,206 +1,121 @@
 # Shape Development Guide
 
-This guide describes the shared pattern for adding new ProtoShape nodes. New shapes should help level designers and gameplay programmers block out environments faster than raw CSG nodes, while staying simple enough to adjust directly in the editor.
+How to add a ProtoShape node. A shape should let a level designer block out a map faster than with raw CSG nodes, and stay simple enough to adjust in the editor.
 
-## Goals
+## Files
 
-- Prefer practical map-building workflows over mathematically complete modeling tools.
-- Keep each shape reactive: inspector changes and gizmo drags should regenerate the generated CSG safely.
-- Keep runtime-safe shape logic separate from editor-only gizmo code.
-- Make every user-facing shape easy to discover, test, and understand through docs, media, and example scenes.
-
-## Required Files
-
-For a new shape named `ProtoWall`, use this structure:
+A shape named `ProtoPillar` lives in `addons/proto_shape/proto_pillar/`:
 
 ```text
-addons/proto_shape/proto_wall/
-  proto_wall.gd
-  proto_wall_gizmos.gd
-  README.md
-  examples/
-    proto_wall_example.tscn
-  assets/
-    proto_wall_screenshot.png
+proto_pillar.gd            shape: properties, generated CSG, runs in games too
+proto_pillar_gizmos.gd     gizmo provider, loaded only in the editor
+README.md                  use case, gizmo handles, limitations
+icons/proto-pillar-icon.png
+examples/proto_pillar_example.tscn
 ```
 
-The custom type icon should live in the shape-local icon folder:
+Register the node in `_enter_tree()` and `_exit_tree()` of [proto_shape.gd](proto_shape.gd). Commit the `.uid` file that Godot writes next to each script. Shared icons live in `addons/proto_shape/icons/`.
 
-```text
-addons/proto_shape/proto_wall/icons/proto-wall-icon.png
-addons/proto_shape/proto_wall/icons/proto-wall-icon.svg
-```
-
-Shared addon and tool icons live in `addons/proto_shape/icons/`.
-
-## Runtime Shape Script
-
-The runtime script owns the public API, inspector properties, generated CSG nodes, and selection hook.
+## Shape script
 
 ```gdscript
 @tool
 extends Node3D
 
-var generated_shape: CSGShape3D = null
+signal height_changed
+
+@export_range(0.001, 100.0, 0.001, "or_greater") var height: float = 1.0:
+	set(value):
+		height = maxf(0.001, value)
+		refresh_shape()
+		height_changed.emit()
+		update_gizmos()
+
+var generated_box: CSGBox3D = null
 var gizmos = null
 
 func get_proto_gizmo_provider() -> Variant:
 	return gizmos
 
 func get_proto_gizmo_selection_nodes() -> Array:
-	return [generated_shape]
+	return [generated_box]
+
+func refresh_shape() -> void:
+	if not is_inside_tree():
+		return
+	if generated_box == null:
+		# duplicate() copies the generated child, but not this variable.
+		generated_box = get_node_or_null("GeneratedPillar")
+	if generated_box == null:
+		generated_box = CSGBox3D.new()
+		generated_box.name = "GeneratedPillar"
+		add_child(generated_box)
+	generated_box.size = Vector3(1.0, height, 1.0)
+	generated_box.position.y = height / 2.0
 
 func _enter_tree() -> void:
 	refresh_shape()
 	if Engine.is_editor_hint():
-		var ProtoWallGizmos = load("res://addons/proto_shape/proto_wall/proto_wall_gizmos.gd")
-		gizmos = ProtoWallGizmos.new()
+		gizmos = load("res://addons/proto_shape/proto_pillar/proto_pillar_gizmos.gd").new()
 		gizmos.attach_shape(self)
+
+func _exit_tree() -> void:
+	if gizmos != null:
+		gizmos.remove_shape()
 ```
 
-Shape scripts should:
+- **Defaults.** Give every export its real default as initial value. Godot leaves a value out of the scene file when it equals the script default, and the Inspector's revert arrow uses the same default. An export without an initial value has the default `0` or `false`, so a user's `0` or `false` is lost on reload.
+- **Generated children.** Leave `owner` unset, so they are not saved with the scene. `duplicate()` still copies them, so find the copies by name. A shape with several generated children gives them one name prefix, adds them with `add_child(child, true)` and removes every child with that prefix before rebuilding. Without `true`, Godot renames the second child to `@CSGMesh3D@2` and the prefix is gone. See `_clear_generated_shapes()` in [proto_wall.gd](proto_wall/proto_wall.gd).
+- **Running games.** Do not name editor classes such as `EditorNode3DGizmo` or `EditorUndoRedoManager` in the shape script: export templates do not have them. Load the provider by path behind `Engine.is_editor_hint()`. Do not add helper nodes for picking: they end up in navigation baking.
 
-- Use `@tool` so the editor updates generated geometry immediately.
-- Use exported inspector properties with setters/getters.
-- Clamp dimensions to valid positive values.
-- Call `refresh_shape()` after relevant property changes.
-- Call `update_gizmos()` after property changes that affect handles.
-- Implement `_property_can_revert()` and `_property_get_revert()` for inspector-facing properties.
-- Return generated CSG or mesh nodes from `get_proto_gizmo_selection_nodes()` so users can click the generated shape to select the owner node.
-- Guard `remove_child()` calls with `child.get_parent() == self` when cleaning up generated children.
+## Gizmo provider
 
-## Gizmo Provider Script
-
-The gizmo provider is editor-only and should be loaded only behind `Engine.is_editor_hint()`.
+Extend [proto_gizmo_provider.gd](proto_gizmo/proto_gizmo_provider.gd). It draws the handles and arrows and takes care of dragging, snapping, cancelling and one undo step per drag. The provider declares which property each handle edits, where the handle is and how a pointer position becomes a value:
 
 ```gdscript
-const ProtoGizmoUtils = preload("res://addons/proto_shape/proto_gizmo/proto_gizmo_utils.gd")
+extends "res://addons/proto_shape/proto_gizmo/proto_gizmo_provider.gd"
 
-var shape = null
-var gizmo_utils := ProtoGizmoUtils.new()
+const HANDLE_HEIGHT := 1
 
-func attach_shape(node) -> void:
-	shape = node
+func _init() -> void:
+	action_name = "Edit pillar"
+	properties = {HANDLE_HEIGHT: &"height"}
 
-func remove_shape() -> void:
-	shape = null
+func _get_handle_position(_handle_id: int) -> Vector3:
+	return Vector3(0, shape.height, 0)
 
-func redraw_gizmos(gizmo, plugin) -> void:
-	gizmo.clear()
-	# Add handles and optional solid arrow guides here.
+func _get_drag_axis(_handle_id: int) -> Vector3:
+	return Vector3.UP
 
-func set_handle(gizmo, plugin, handle_id: int, secondary: bool, camera: Camera3D, screen_pos: Vector2) -> void:
-	# Use ProtoGizmoUtils to project cursor motion onto a dynamic local axis or plane.
-
-func commit_handle(gizmo, plugin, handle_id: int, secondary: bool, restore: Variant, cancel: bool) -> void:
-	# Use plugin.undo_redo for committed property changes.
+func _get_dragged_value(handle_id: int, camera: Camera3D, screen_pos: Vector2) -> Variant:
+	var axis := _get_drag_axis(handle_id)
+	var offset: Variant = gizmo_utils.get_handle_offset(camera, screen_pos, _get_handle_position(handle_id), axis, shape)
+	return null if offset == null else offset.dot(axis)
 ```
 
-When a handle has a solid arrow guide, the provider can make the arrow itself hoverable and directly draggable by adding optional arrow-drag callbacks:
+- Handle IDs start at 1; the base uses 0 for "no drag".
+- Return `null` when the pointer cannot be projected. The drag then keeps its last valid value.
+- Override `_get_visible_handle_ids()` to hide handles and `_get_visual_size()` to scale the arrows.
+- Call `remove_shape()` first in `_exit_tree()`. It cancels a drag that is still open and restores the start value.
 
-```gdscript
-func get_arrow_drag_segments(plugin) -> Array:
-	return _get_arrow_segments()
-
-func begin_arrow_drag(plugin, handle_id: int, camera: Camera3D, screen_pos: Vector2) -> bool:
-	# Return true only after storing a valid pointer projection and starting the edit.
-	return true
-
-func set_arrow_drag(plugin, handle_id: int, camera: Camera3D, screen_pos: Vector2) -> void:
-	# Use the same projection math as set_handle(), applied as a pointer delta.
-
-func commit_arrow_drag(plugin, handle_id: int, cancel: bool) -> void:
-	# Use the same undo/redo path as commit_handle().
-```
-
-Gizmo providers should:
-
-- Draw handles with `plugin.get_material("proto_handler", gizmo)`.
-- Draw directional guides with `ProtoGizmoUtils.add_arrow_mesh()` when a handle has a clear drag axis. Keep the handle icon at the arrow base and point the arrow along the drag direction.
-- Reuse the handle id as the arrow segment id when an arrow edits the same property as its point handle.
-- Use `plugin.get_handle_arrow_material(gizmo, handle_id)` for arrows that should react to highlighted/editing handle state.
-- Use dynamic handle axes when shape state changes the direction of a drag.
-- Treat a `null` projection as a no-op. Do not capture drag ownership or overwrite the last valid property value.
-- Keep raw pointer projections unclamped until after applying the relative drag delta.
-- Support normal snapping through `plugin.snapping` and fine snapping through `plugin.fine_snapping`.
-- Use `EditorUndoRedoManager` through `plugin.undo_redo` in `commit_handle()`.
-- Avoid owning shape state that must survive save/reload.
+[ProtoGizmo](proto_gizmo/README.md) describes the full provider contract, for shapes the base does not fit. The [examples](proto_gizmo/examples/README.md) show several handles, changing axes and wrapped children.
 
 ## Public API
 
-Treat these as public API once released:
+Property names, defaults, ranges, enum values, signals, anchors and the result of loading an older scene are public once a version is released. Keep them working.
 
-- Inspector property names, default values, ranges, and enum options.
-- Signals emitted by property setters.
-- Anchor behavior and coordinate conventions.
-- `_property_can_revert()` / `_property_get_revert()` values.
-- Save/reload behavior of generated shapes.
+## Documentation
 
-Avoid backward-compatibility shims before release, but be careful once a property has shipped in a tagged version.
+Link the shape README from the root `README.md` and `addons/proto_shape/README.md`. Describe properties in `##` comments, which Godot shows in the Inspector, and use the README for what they cannot say. The example scene shows the default shape, a changed one, and collision or navigation if the shape supports it.
 
-## Documentation Requirements
+## Verification
 
-Every new user-facing shape must include:
-
-- A shape README explaining the use case, properties, gizmo handles, snapping, collision behavior, and limitations.
-- At least one example scene that can be opened directly in Godot.
-- A custom Add Node icon in the shape-local `icons/` folder.
-- A screenshot, GIF, video, or linked external video showing the shape in use.
-- Links from the root `README.md` and `addons/proto_shape/README.md`.
-
-Use local `assets/` folders for committed screenshots, sketches, and diagrams. If a video is hosted externally, link it from the shape README and keep a small local screenshot as the stable preview.
-
-## Example Scene Requirements
-
-Each shape example scene should demonstrate:
-
-- The default shape.
-- At least one non-default configuration.
-- Gizmo handles in a practical blockout layout.
-- Collision/navigation behavior when the shape supports it.
-- Save/reload-safe generated geometry.
-
-Keep example scenes inside the shape folder unless they are shared showcase scenes:
-
-```text
-addons/proto_shape/proto_wall/examples/proto_wall_example.tscn
-```
-
-## ProtoWall Design Notes
-
-`ProtoWall` is path-based and should cover both wall and rail workflows. Its value is faster environment blocking for walls, fences, guardrails, parapets, room edges, and curved boundaries.
-
-Compared with a regular `CSGBox3D`, `ProtoWall` provides:
-
-- Path-based generation by extending `Path3D`.
-- Solid wall and rail styles through one shape.
-- Wall-focused properties: `height`, `thickness`, side alignment, collisions, and material.
-- Rail-focused properties: rail count, rail thickness, lower rail height, post spacing, and post size.
-- Path orientation, interpolation, corner rounding, sample simplification, and point tilt for sloped or irregular paths, including ramp-side rails and variable-elevation rails that change across all 3 axes.
-- Drag handles for wall dimensions without switching to scale mode.
-- Native Godot path editing for straight and curved wall paths.
-- Grid-snapped handle editing for map blockouts.
-- Click-selection through generated geometry.
-- Future wall-specific extensions such as openings, trim, fence modes, or connection helpers.
-
-The implementation uses closed `CSGMesh3D` sweep meshes for solid walls, rail bars, and fitted posts. Posts clip the existing sweep triangles across their footprint, including corners, rather than approximating the rail with one box or retriangulating a nonplanar surface differently. Degenerate horizontal spans in `Fixed Up` retain a box fallback. The selected orientation, interpolation, corner rounding, simplification, and tilt must apply consistently to rails and posts; post edits must not alter the authored curve or rail mesh. Door/window openings, trims, and extra fence styles can follow after the path workflow is proven.
-
-## Verification Checklist
-
-For each new shape, run available CLI checks:
+Add `tests/test_proto_pillar.gd` and run the whole suite from the repository root:
 
 ```sh
-godot --headless --path . --check-only --script addons/proto_shape/proto_wall/proto_wall.gd
-godot --headless --path . --check-only --script addons/proto_shape/proto_wall/proto_wall_gizmos.gd
-godot --headless --path . --editor --quit
+bash tests/run.sh
 ```
 
-Manual editor checks are required for gizmo behavior:
+It works on a copy of the project and picks up every `tests/test_*.gd` and every example scene. Cover saving and reloading with `0` and `false` values, duplicating the node, and removing it during a drag. `tests/README.md` in the repository explains runtime and editor tests.
 
-- Add the shape from the Add Child Node menu.
-- Drag every handle.
-- Test `Ctrl` snapping and `Ctrl + Shift` fine snapping.
-- Test undo/redo after handle edits.
-- Click the generated shape to select the owner node.
-- Save and reload example scenes.
-- Confirm exported/runtime scenes do not depend on editor-only classes.
+Check in the editor what the tests do not cover: add the shape from the Add Child Node menu, drag every handle with and without <kbd>Ctrl</kbd> and <kbd>Ctrl</kbd> + <kbd>Shift</kbd>, undo and redo, and click the shape to select it.

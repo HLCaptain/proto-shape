@@ -38,7 +38,7 @@ func commit_handle(gizmo, plugin, handle_id: int, secondary: bool, restore: Vari
 	# Restore the original value on cancel; otherwise commit one undo action.
 ```
 
-These are callback skeletons, not a complete editable shape. [ExampleWrappedVolume](../proto_gizmo/examples/wrapper_volume/example_wrapped_volume.gd) implements geometry, handles, drag state, snapping, and `plugin.undo_redo` together.
+These are callback skeletons, not a complete editable shape. [ExampleWrappedVolume](../proto_gizmo/examples/wrapper_volume/example_wrapped_volume.gd) builds the geometry and connects the signals to [its provider](../proto_gizmo/examples/wrapper_volume/example_wrapped_volume_gizmos.gd), which gets dragging, snapping and undo from the shared [provider base](../proto_gizmo/proto_gizmo_provider.gd).
 
 ## Arrows and coordinates
 

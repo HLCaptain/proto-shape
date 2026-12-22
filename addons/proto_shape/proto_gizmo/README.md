@@ -11,7 +11,7 @@ func get_proto_gizmo_provider() -> Variant:
 	return gizmos
 ```
 
-The returned provider must implement these editor-only methods:
+Extend [proto_gizmo_provider.gd](proto_gizmo_provider.gd) for handles that each edit one number. It implements everything below, including snapping, cancelling and undo; the [Shape Development Guide](../SHAPE_DEVELOPMENT.md#gizmo-provider) shows how. Write your own provider only when that base does not fit. It must implement these editor-only methods:
 
 ```gdscript
 func redraw_gizmos(gizmo, plugin) -> void
