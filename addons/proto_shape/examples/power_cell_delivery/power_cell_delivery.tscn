@@ -152,53 +152,21 @@ material = SubResource("Material_ground")
 [node name="PerimeterWall" type="Path3D" parent="MapGeometry/RelayYard" unique_id=870010195]
 curve = SubResource("Curve_perimeter")
 script = ExtResource("4_wall")
-collisions_enabled = true
 material = SubResource("Material_wall")
 path_orientation = 1
 path_interpolation = 9
-path_sample_spacing = 0.25
-direction_source = 1
-corner_rounding = 0.05
-corner_angle_step = 10.0
-sample_simplify_angle = 1.0
-vertical_spike_aggressiveness = 1.0
 height = 1.6
 thickness = 0.24
-rail_count = 2
-rail_thickness = 0.12
-lower_rail_height = 0.45
-post_enabled = true
-post_spacing = 1.5
-post_count = 4
-post_width = 0.18
-post_at_start = true
-post_at_end = true
 
 [node name="TerminalGuideWall" type="Path3D" parent="MapGeometry/RelayYard" unique_id=308212482]
 curve = SubResource("Curve_terminal_guide")
 script = ExtResource("4_wall")
-collisions_enabled = true
 material = SubResource("Material_wall")
 side = 2
 path_orientation = 1
 path_interpolation = 9
-path_sample_spacing = 0.25
-direction_source = 1
-corner_rounding = 0.05
-corner_angle_step = 10.0
-sample_simplify_angle = 1.0
-vertical_spike_aggressiveness = 1.0
 height = 0.75
 thickness = 0.22
-rail_count = 2
-rail_thickness = 0.12
-lower_rail_height = 0.45
-post_enabled = true
-post_spacing = 1.5
-post_count = 4
-post_width = 0.18
-post_at_start = true
-post_at_end = true
 
 [node name="RelayTerminal" type="Node3D" parent="MapGeometry/RelayYard" unique_id=836034082]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0, 9.2)
@@ -277,53 +245,27 @@ material = SubResource("Material_ground")
 curve = SubResource("Curve_curvewalk_left")
 script = ExtResource("4_wall")
 style = 1
-collisions_enabled = true
 material = SubResource("Material_rail")
 path_orientation = 1
-path_interpolation = 3
-path_sample_spacing = 0.25
-direction_source = 1
-corner_rounding = 0.05
-corner_angle_step = 10.0
-sample_simplify_angle = 1.0
-vertical_spike_aggressiveness = 1.0
 height = 1.1
 thickness = 0.16
-rail_count = 2
 rail_thickness = 0.1
 lower_rail_height = 0.42
-post_enabled = true
 post_spacing = 1.4
-post_count = 4
 post_width = 0.16
-post_at_start = true
-post_at_end = true
 
 [node name="RightCurvewalkRail" type="Path3D" parent="MapGeometry/Curvewalk" unique_id=593287359]
 curve = SubResource("Curve_curvewalk_right")
 script = ExtResource("4_wall")
 style = 1
-collisions_enabled = true
 material = SubResource("Material_rail")
 path_orientation = 1
-path_interpolation = 3
-path_sample_spacing = 0.25
-direction_source = 1
-corner_rounding = 0.05
-corner_angle_step = 10.0
-sample_simplify_angle = 1.0
-vertical_spike_aggressiveness = 1.0
 height = 1.1
 thickness = 0.16
-rail_count = 2
 rail_thickness = 0.1
 lower_rail_height = 0.42
-post_enabled = true
 post_spacing = 1.4
-post_count = 4
 post_width = 0.16
-post_at_start = true
-post_at_end = true
 
 [node name="CellOverlook" type="Node3D" parent="MapGeometry" unique_id=1145301372]
 

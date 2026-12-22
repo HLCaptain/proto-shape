@@ -135,7 +135,13 @@ func _setup_mixed_blockout() -> void:
 	_configure_rail("BalconyRail", 2, 0.11, 0.45, true, ProtoWall.PostPlacement.COUNT, 0.8, 7, 0.2)
 	_configure_label("BalconyRailLabel", Vector3(1.8, 1.6, 1.8), "Curved balcony rail\nPosts follow the sampled curve")
 
-	_configure_ramp("Ramp", Vector3(1.0, 0.0, 5.0), 1.4, 1.0, 4.0)
+	var ramp: ProtoRamp = _obtain("Ramp", ProtoRamp)
+	ramp.position = Vector3(1.0, 0.0, 5.0)
+	ramp.type = ProtoRamp.Type.RAMP
+	ramp.width = 1.4
+	ramp.height = 1.0
+	ramp.depth = 4.0
+	ramp.fill = 1.0
 	_configure_wall("RampLeftRail", Vector3(1.0, 0.0, 5.0), _create_polyline_curve([Vector3(-0.7, 0, 0), Vector3(-0.7, 1.0, 4.0)]), ProtoWall.Style.RAIL, 1.1, 0.16, ProtoWall.WallSide.CENTER, false, ProtoWall.PathOrientation.PATH_PERPENDICULAR)
 	_configure_rail("RampLeftRail", 2, 0.1, 0.45, true, ProtoWall.PostPlacement.SPACING, 1.0, 4, 0.16)
 	_configure_wall("RampRightRail", Vector3(1.0, 0.0, 5.0), _create_polyline_curve([Vector3(0.7, 0, 0), Vector3(0.7, 1.0, 4.0)]), ProtoWall.Style.RAIL, 1.1, 0.16, ProtoWall.WallSide.CENTER, false, ProtoWall.PathOrientation.PATH_PERPENDICULAR)
@@ -148,7 +154,7 @@ func _setup_mixed_blockout() -> void:
 
 	_configure_wall("MountainRoadRail", Vector3(6.0, 0.0, 5.0), _create_mountain_curve(), ProtoWall.Style.RAIL, 1.1, 0.16, ProtoWall.WallSide.CENTER, false, ProtoWall.PathOrientation.PATH_PERPENDICULAR, ProtoWall.PathInterpolation.FOLLOW_CURVED_PATH3D)
 	_configure_rail("MountainRoadRail", 2, 0.09, 0.45, true, ProtoWall.PostPlacement.SPACING, 0.8, 5, 0.16)
-	_configure_follow("MountainRoadRail", false, ProtoWall.DirectionSource.GENERATED_SEGMENT)
+	(_obtain("MountainRoadRail", ProtoWall) as ProtoWall).direction_source = ProtoWall.DirectionSource.GENERATED_SEGMENT
 	_configure_box("MountainRoadTerrainA", Vector3(4.6, -0.15, 6.2), Vector3(2.2, 0.3, 2.2))
 	_configure_box("MountainRoadTerrainB", Vector3(6.5, 0.35, 8.2), Vector3(2.4, 0.3, 2.4))
 	_configure_box("MountainRoadTerrainC", Vector3(8.1, 0.9, 9.9), Vector3(2.2, 0.3, 2.2))
@@ -201,24 +207,12 @@ func _configure_showcase_pair(prefix: String, solid_position: Vector3, rail_posi
 	_configure_wall(solid_name, solid_position, curve_resource.duplicate(true), ProtoWall.Style.SOLID, 1.15, 0.18, ProtoWall.WallSide.CENTER, false, path_orientation, mode)
 	_configure_wall(rail_name, rail_position, curve_resource.duplicate(true), ProtoWall.Style.RAIL, 1.1, 0.14, ProtoWall.WallSide.CENTER, false, path_orientation, mode)
 	_configure_rail(rail_name, 2 if mode != ProtoWall.PathInterpolation.LINEAR else 3, 0.07, 0.42, true, ProtoWall.PostPlacement.SPACING, 0.85, 5, 0.14)
-	_configure_showcase_quality(solid_name, mode)
-	_configure_showcase_quality(rail_name, mode)
-
-func _configure_showcase_quality(node_name: String, mode: int) -> void:
-	var wall := _get_or_create_wall(node_name)
-	if wall == null:
-		return
-
-	if wall.curve != null:
-		wall.curve.bake_interval = 0.35
-	wall.path_sample_spacing = 0.12
-	wall.corner_rounding = 0.24
-	wall.corner_angle_step = 6.0
-	wall.sample_simplify_angle = 0.35
-	wall.preserve_vertical_spikes = false
-	if mode == ProtoWall.PathInterpolation.FOLLOW_CURVED_PATH3D:
-		wall.follow_use_bake_interval = false
-	wall.direction_source = ProtoWall.DirectionSource.INTERPOLATION_TANGENT
+	for node_name: String in [solid_name, rail_name]:
+		var wall: ProtoWall = _obtain(node_name, ProtoWall)
+		wall.path_sample_spacing = 0.12
+		wall.corner_rounding = 0.24
+		wall.corner_angle_step = 6.0
+		wall.sample_simplify_angle = 0.35
 
 func _configure_wall(
 	node_name: String,
@@ -231,10 +225,7 @@ func _configure_wall(
 	curve_closed: bool = false,
 	path_orientation: int = ProtoWall.PathOrientation.PATH_PERPENDICULAR,
 	path_interpolation: int = ProtoWall.PathInterpolation.CORNER_ROUNDED) -> void:
-	var wall := _get_or_create_wall(node_name)
-	if wall == null:
-		return
-
+	var wall: ProtoWall = _obtain(node_name, ProtoWall)
 	curve_resource.closed = curve_closed
 	wall.position = node_position
 	wall.curve = curve_resource
@@ -260,10 +251,7 @@ func _configure_rail(
 	spacing: float,
 	post_count: int,
 	post_width: float) -> void:
-	var wall := _get_or_create_wall(node_name)
-	if wall == null:
-		return
-
+	var wall: ProtoWall = _obtain(node_name, ProtoWall)
 	wall.rail_count = rail_count
 	wall.rail_thickness = rail_size
 	wall.lower_rail_height = lower_height
@@ -273,96 +261,42 @@ func _configure_rail(
 	wall.post_count = post_count
 	wall.post_width = post_width
 
-func _configure_follow(node_name: String, use_bake_interval: bool, direction_source: int) -> void:
-	var wall := _get_or_create_wall(node_name)
-	if wall == null:
-		return
-	wall.follow_use_bake_interval = use_bake_interval
-	wall.direction_source = direction_source
-
-func _configure_ramp(node_name: String, node_position: Vector3, ramp_width: float, ramp_height: float, ramp_depth: float) -> void:
-	var ramp_node := get_node_or_null(NodePath(node_name))
-	if ramp_node == null:
-		ramp_node = ProtoRamp.new()
-		ramp_node.name = node_name
-		_add_scene_child(ramp_node)
-	if ramp_node is ProtoRamp:
-		var ramp: ProtoRamp = ramp_node
-		ramp.position = node_position
-		ramp.type = ProtoRamp.Type.RAMP
-		ramp.width = ramp_width
-		ramp.height = ramp_height
-		ramp.depth = ramp_depth
-		ramp.fill = 1.0
-
 func _configure_box(node_name: String, node_position: Vector3, box_size: Vector3) -> void:
-	var box_node := get_node_or_null(NodePath(node_name))
-	if box_node == null:
-		box_node = CSGBox3D.new()
-		box_node.name = node_name
-		_add_scene_child(box_node)
-	if box_node is CSGBox3D:
-		var box: CSGBox3D = box_node
-		box.position = node_position
-		box.size = box_size
-		box.use_collision = true
+	var box: CSGBox3D = _obtain(node_name, CSGBox3D)
+	box.position = node_position
+	box.size = box_size
+	box.use_collision = true
 
 func _configure_label(node_name: String, node_position: Vector3, label_text: String) -> void:
-	var label_node := get_node_or_null(NodePath(node_name))
-	if label_node == null:
-		label_node = Label3D.new()
-		label_node.name = node_name
-		_add_scene_child(label_node)
-	if label_node is Label3D:
-		var label: Label3D = label_node
-		label.position = node_position
-		label.text = label_text
-		label.font_size = 48
-		label.outline_size = 4
-
-func _get_or_create_wall(node_name: String) -> ProtoWall:
-	var wall_node := get_node_or_null(NodePath(node_name))
-	if wall_node == null:
-		var wall := ProtoWall.new()
-		wall.name = node_name
-		_add_scene_child(wall)
-		return wall
-	if wall_node is ProtoWall:
-		return wall_node
-	return null
+	var label: Label3D = _obtain(node_name, Label3D)
+	label.position = node_position
+	label.text = label_text
+	label.font_size = 48
+	label.outline_size = 4
 
 func _ensure_camera_and_light() -> void:
-	var light := get_node_or_null("DirectionalLight3D")
-	if light == null:
-		light = DirectionalLight3D.new()
-		light.name = "DirectionalLight3D"
-		_add_scene_child(light)
-	if light is DirectionalLight3D:
-		(light as DirectionalLight3D).rotation = Vector3(-0.8, 0.7, 0.0)
+	(_obtain("DirectionalLight3D", DirectionalLight3D) as Node3D).rotation = Vector3(-0.8, 0.7, 0.0)
+	var camera: Camera3D = _obtain("Camera3D", Camera3D)
+	match example_type:
+		ExampleType.INTERPOLATION_SHOWCASE:
+			camera.position = Vector3(2.0, 42.0, 36.0)
+			camera.rotation = Vector3(-0.95, 0.0, 0.0)
+		ExampleType.MIXED_BLOCKOUT:
+			camera.position = Vector3(2.5, 10.0, 16.0)
+			camera.rotation = Vector3(-0.58, 0.0, 0.0)
+		_:
+			camera.position = Vector3(1.0, 9.0, 16.0)
+			camera.rotation = Vector3(-0.56, 0.02, 0.0)
 
-	var camera := get_node_or_null("Camera3D")
-	if camera == null:
-		camera = Camera3D.new()
-		camera.name = "Camera3D"
-		_add_scene_child(camera)
-	if camera is Camera3D:
-		var camera_3d := camera as Camera3D
-		match example_type:
-			ExampleType.INTERPOLATION_SHOWCASE:
-				camera_3d.position = Vector3(2.0, 42.0, 36.0)
-				camera_3d.rotation = Vector3(-0.95, 0.0, 0.0)
-			ExampleType.MIXED_BLOCKOUT:
-				camera_3d.position = Vector3(2.5, 10.0, 16.0)
-				camera_3d.rotation = Vector3(-0.58, 0.0, 0.0)
-			_:
-				camera_3d.position = Vector3(1.0, 9.0, 16.0)
-				camera_3d.rotation = Vector3(-0.56, 0.02, 0.0)
-
-func _add_scene_child(node: Node) -> void:
-	add_child(node)
-	var scene_owner := owner if owner != null else self
-	if scene_owner != null:
-		node.owner = scene_owner
+# An interrupted setup starts over and reuses the nodes it already made.
+func _obtain(node_name: String, type: Variant) -> Node:
+	var node := get_node_or_null(NodePath(node_name))
+	if node == null:
+		node = type.new()
+		node.name = node_name
+		add_child(node)
+		node.owner = owner if owner != null else self
+	return node
 
 func _create_polyline_curve(points: Array) -> Curve3D:
 	var new_curve := Curve3D.new()
@@ -374,16 +308,14 @@ func _create_polyline_curve(points: Array) -> Curve3D:
 func _create_showcase_curve(elevated: bool, xz_scale: float = 1.0) -> Curve3D:
 	var curve := Curve3D.new()
 	curve.bake_interval = 0.35
+	var xz := Basis.from_scale(Vector3(xz_scale, 1.0, xz_scale))
 	var heights := [0.0, 0.55, -0.15, 0.8, 0.2] if elevated else [0.0, 0.0, 0.0, 0.0, 0.0]
-	curve.add_point(_scale_showcase_xz(Vector3(0.0, heights[0], 0.0), xz_scale), Vector3.ZERO, _scale_showcase_xz(Vector3(0.7, 0.0, 0.35), xz_scale))
-	curve.add_point(_scale_showcase_xz(Vector3(1.1, heights[1], 0.9), xz_scale), _scale_showcase_xz(Vector3(-0.5, 0.0, -0.4), xz_scale), _scale_showcase_xz(Vector3(0.65, 0.0, 0.45), xz_scale))
-	curve.add_point(_scale_showcase_xz(Vector3(2.3, heights[2], 0.2), xz_scale), _scale_showcase_xz(Vector3(-0.6, 0.0, -0.45), xz_scale), _scale_showcase_xz(Vector3(0.7, 0.0, 0.35), xz_scale))
-	curve.add_point(_scale_showcase_xz(Vector3(3.4, heights[3], 1.15), xz_scale), _scale_showcase_xz(Vector3(-0.6, 0.0, -0.45), xz_scale), _scale_showcase_xz(Vector3(0.65, 0.0, 0.2), xz_scale))
-	curve.add_point(_scale_showcase_xz(Vector3(4.1, heights[4], 0.35), xz_scale), _scale_showcase_xz(Vector3(-0.45, 0.0, -0.35), xz_scale), Vector3.ZERO)
+	curve.add_point(xz * Vector3(0.0, heights[0], 0.0), Vector3.ZERO, xz * Vector3(0.7, 0.0, 0.35))
+	curve.add_point(xz * Vector3(1.1, heights[1], 0.9), xz * Vector3(-0.5, 0.0, -0.4), xz * Vector3(0.65, 0.0, 0.45))
+	curve.add_point(xz * Vector3(2.3, heights[2], 0.2), xz * Vector3(-0.6, 0.0, -0.45), xz * Vector3(0.7, 0.0, 0.35))
+	curve.add_point(xz * Vector3(3.4, heights[3], 1.15), xz * Vector3(-0.6, 0.0, -0.45), xz * Vector3(0.65, 0.0, 0.2))
+	curve.add_point(xz * Vector3(4.1, heights[4], 0.35), xz * Vector3(-0.45, 0.0, -0.35), Vector3.ZERO)
 	return curve
-
-func _scale_showcase_xz(point: Vector3, xz_scale: float) -> Vector3:
-	return Vector3(point.x * xz_scale, point.y, point.z * xz_scale)
 
 func _create_mountain_curve() -> Curve3D:
 	var new_curve := Curve3D.new()
@@ -399,15 +331,11 @@ func _create_mountain_curve() -> Curve3D:
 	return new_curve
 
 func _create_arc_curve(radius: float, angle_degrees: float, segments: int) -> Curve3D:
-	return _create_polyline_curve(_arc_points(radius, angle_degrees, segments))
-
-func _arc_points(radius: float, angle_degrees: float, segments: int) -> Array:
 	var points: Array = []
 	for index in range(segments + 1):
-		var ratio := float(index) / float(segments)
-		var angle := deg_to_rad(angle_degrees * ratio)
+		var angle := deg_to_rad(angle_degrees * float(index) / float(segments))
 		points.append(Vector3(cos(angle) * radius - radius, 0, sin(angle) * radius))
-	return points
+	return _create_polyline_curve(points)
 
 func _get_interpolation_showcase_groups() -> Array[Dictionary]:
 	return [
