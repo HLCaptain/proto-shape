@@ -2,6 +2,13 @@ extends SceneTree
 
 const ProtoRamp = preload("res://addons/proto_shape/proto_ramp/proto_ramp.gd")
 
+class WarningLogger extends Logger:
+	var warnings: Array[String] = []
+
+	func _log_error(_function: String, _file: String, _line: int, code: String, rationale: String, _editor_notify: bool, error_type: int, _backtraces: Array[ScriptBacktrace]) -> void:
+		if error_type == ERROR_TYPE_WARNING:
+			warnings.append(code + rationale)
+
 var failures := 0
 var world: Node3D
 
@@ -14,6 +21,7 @@ func _run() -> void:
 	_test_invalid_inputs()
 	_test_mode_aware_bounds()
 	_test_pre_tree_property_orders()
+	_test_negative_stored_dimension()
 	_test_conversion_round_trips()
 	_test_property_undo_redo()
 	_test_anchors()
@@ -123,6 +131,23 @@ func _test_pre_tree_property_orders() -> void:
 		_expect_float(ramp.get_true_height(), ProtoRamp.MIN_DIMENSION, "Pre-tree order must preserve true height")
 		_expect_float(ramp.get_true_depth(), ProtoRamp.MIN_DIMENSION, "Pre-tree order must preserve true depth")
 		ramp.queue_free()
+
+func _test_negative_stored_dimension() -> void:
+	var logger := WarningLogger.new()
+	OS.add_logger(logger)
+	var ramp = ProtoRamp.new()
+	ramp.height = -2.0
+	ramp.depth = 3.0
+	ramp.name = "OldRamp"
+	world.add_child(ramp)
+	_expect_float(ramp.height, ProtoRamp.MIN_DIMENSION, "A negative stored height must load as the minimum")
+	_expect_float(ramp.depth, 3.0, "A positive stored depth must load unchanged")
+	world.remove_child(ramp)
+	world.add_child(ramp)
+	ramp.height = -1.0
+	OS.remove_logger(logger)
+	_expect(logger.warnings.size() == 1 and "OldRamp" in logger.warnings[0] and "height of -2.0" in logger.warnings[0], "Loading must warn once with the node name and the lost value")
+	ramp.queue_free()
 
 func _test_conversion_round_trips() -> void:
 	var ramp = _add_ramp()

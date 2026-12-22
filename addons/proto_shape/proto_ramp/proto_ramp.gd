@@ -265,10 +265,10 @@ func _set_stored_dimensions_from_authored_size(authored_height: float, authored_
 	_depth = authored_depth / scale
 
 func _validate_stored_dimension(value: float) -> float:
-	var stored_minimum := _get_stored_dimension_minimum()
-	if is_finite(value) and value > 0.0:
+	# A loading node has no name yet: _enter_tree() reports and replaces these values.
+	if is_finite(value) and (value > 0.0 or not is_entered_tree):
 		return value
-	return stored_minimum
+	return _get_stored_dimension_minimum()
 
 func _normalize_dimensions() -> void:
 	_width = max(_width, MIN_DIMENSION) if is_finite(_width) else MIN_DIMENSION
@@ -569,9 +569,13 @@ func get_proto_gizmo_selection_nodes() -> Array:
 	return [shape_polygon]
 
 func _enter_tree() -> void:
+	# is_entered_tree is used to avoid setting properties traditionally on initialization
+	is_entered_tree = true
+	for property: StringName in [&"height", &"depth"]:
+		if get(property) <= 0.0:
+			push_warning("ProtoRamp \"%s\": the stored %s of %s must be positive and is replaced by the minimum." % [name, property, get(property)])
 	_normalize_dimensions()
 	find_shape_polygon_and_delete_duplicates()
-	# is_entered_tree is used to avoid setting properties traditionally on initialization
 	refresh_shape()
 	if material:
 		set_material(material)
@@ -579,8 +583,6 @@ func _enter_tree() -> void:
 		var ProtoRampGizmos = load("res://addons/proto_shape/proto_ramp/proto_ramp_gizmos.gd")
 		gizmos = ProtoRampGizmos.new()
 		gizmos.attach_ramp(self)
-
-	is_entered_tree = true
 
 func _exit_tree() -> void:
 	if Engine.is_editor_hint() and gizmos != null:
