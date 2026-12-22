@@ -1,6 +1,6 @@
-[gd_scene format=3 uid="uid://kh6kodj0l0ld"]
+[gd_scene format=3 uid="uid://cx8d2dyhtnmyy"]
 
-[ext_resource type="Script" uid="uid://dbi1dsujlxbfx" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="1_4rry8"]
+[ext_resource type="Script" uid="uid://bor8l8poh644b" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="1_4rry8"]
 [ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="4_durks"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_s4hfa"]

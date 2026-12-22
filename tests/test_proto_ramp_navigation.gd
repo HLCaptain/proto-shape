@@ -1,6 +1,7 @@
 extends SceneTree
 
 const ProtoWall = preload("res://addons/proto_shape/proto_wall/proto_wall.gd")
+const CHARACTER := "res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd"
 const EXAMPLE := "res://addons/proto_shape/proto_ramp/example/proto_ramp_example.tscn"
 
 var failures := 0
@@ -9,6 +10,9 @@ func _initialize() -> void:
 	_run.call_deferred()
 
 func _run() -> void:
+	# An in-place upgrade keeps the 1.1.6 files that own these UIDs.
+	_expect(ResourceUID.path_to_uid(EXAMPLE) != "uid://kh6kodj0l0ld", "Ramp example must not reuse the 1.1.6 scene UID")
+	_expect(ResourceUID.path_to_uid(CHARACTER) != "uid://dbi1dsujlxbfx", "Example character must not reuse the 1.1.6 script UID")
 	var example: Node = load(EXAMPLE).instantiate()
 	root.add_child(example)
 	await process_frame

@@ -1,7 +1,7 @@
 [gd_scene format=3 uid="uid://ce6sn3wha5ldm"]
 
 [ext_resource type="Script" uid="uid://cvtf8vcqg0tk3" path="res://addons/proto_shape/examples/power_cell_delivery/power_cell_delivery.gd" id="1_demo"]
-[ext_resource type="Script" uid="uid://dbi1dsujlxbfx" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="2_character"]
+[ext_resource type="Script" uid="uid://bor8l8poh644b" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="2_character"]
 [ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="3_ramp"]
 [ext_resource type="Script" uid="uid://db8or7qw1nl65" path="res://addons/proto_shape/proto_wall/proto_wall.gd" id="4_wall"]
 
