@@ -542,7 +542,7 @@ func _rebuild_sampled_path() -> void:
 
 	_remove_closed_duplicate_sample()
 	_simplify_sampled_path()
-	if direction_source == DirectionSource.GENERATED_SEGMENT:
+	if direction_source == DirectionSource.GENERATED_SEGMENT or path_interpolation == PathInterpolation.LINEAR:
 		_rebuild_sampled_forwards_from_segments()
 	_rebuild_sample_offsets()
 	sampled_path_dirty = false
@@ -656,7 +656,7 @@ func _build_linear_sampled_path() -> void:
 	var sample_count := point_count if is_curve_closed() else point_count
 	for index in range(sample_count):
 		var keep := not is_curve_closed() and (index == 0 or index == point_count - 1)
-		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), keep, _get_linear_control_point_forward(index))
+		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), keep)
 
 func _build_corner_sampled_path(corner_appender: Callable) -> void:
 	var point_count := curve.get_point_count()
@@ -829,24 +829,6 @@ func _get_control_point_forward(index: int) -> Vector3:
 
 func _get_control_segment_forward(from_index: int, to_index: int) -> Vector3:
 	return _get_safe_forward(curve.get_point_position(to_index) - curve.get_point_position(from_index))
-
-func _get_linear_control_point_forward(index: int) -> Vector3:
-	var point_count := curve.get_point_count()
-	if point_count < 2:
-		return Vector3.FORWARD
-	if not is_curve_closed() and index <= 0:
-		return _get_control_segment_forward(0, 1)
-	if not is_curve_closed() and index >= point_count - 1:
-		return _get_control_segment_forward(point_count - 2, point_count - 1)
-
-	var previous_index := posmod(index - 1, point_count)
-	var next_index := posmod(index + 1, point_count)
-	var incoming := _get_control_segment_forward(previous_index, index)
-	var outgoing := _get_control_segment_forward(index, next_index)
-	var bisector := incoming + outgoing
-	if bisector.length_squared() <= 0.000001:
-		return outgoing if outgoing.length_squared() > 0.000001 else incoming
-	return bisector.normalized()
 
 func _append_vertical_spike_corner_sample(index: int) -> void:
 	_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), true, _get_control_point_forward(index))
@@ -1127,10 +1109,13 @@ func _get_simplify_distance_tolerance(angle_threshold: float) -> float:
 	return max(MIN_DIMENSION, average_length * sin(angle_threshold))
 
 func _rebuild_sampled_forwards_from_segments() -> void:
-	var count := sampled_path_points.size()
-	for index in range(count):
-		var from := index if is_curve_closed() or index < count - 1 else maxi(0, index - 1)
-		sampled_path_forwards[index] = _get_safe_forward(sampled_path_points[(from + 1) % count] - sampled_path_points[from])
+	var last := sampled_path_points.size() - 1
+	for index in range(last + 1):
+		var point := sampled_path_points[index]
+		var previous := sampled_path_points[index - 1] if index > 0 or is_curve_closed() else point
+		var next := sampled_path_points[index + 1 if index < last else 0] if index < last or is_curve_closed() else point
+		# The bisector keeps both adjoining segments at full thickness.
+		sampled_path_forwards[index] = _blend_forwards(_get_safe_forward(point - previous), _get_safe_forward(next - point), 0.5)
 
 func _rebuild_sample_offsets() -> void:
 	if sampled_path_points.is_empty():
