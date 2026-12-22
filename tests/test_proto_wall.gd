@@ -169,6 +169,19 @@ func _test_rail_save_reload() -> void:
 	wall.rail_count = 8
 	wall.rail_thickness = 0.8
 	wall.lower_rail_height = 0.6
+	# The scene drops values equal to the script default, so an export without its
+	# real default loses zero and false.
+	var zeroed := {
+		&"collisions_enabled": false, &"post_enabled": false, &"post_at_start": false, &"post_at_end": false,
+		&"path_interpolation": 0, &"direction_source": 0,
+		&"corner_rounding": 0.0, &"sample_simplify_angle": 0.0, &"lower_rail_height": 0.0,
+	}
+	var zeroed_wall := ProtoWall.new()
+	for property: StringName in zeroed:
+		_check(zeroed_wall.get(property) != zeroed[property], "%s defaults to a non-zero value" % property)
+		zeroed_wall.set(property, zeroed[property])
+	scene_root.add_child(zeroed_wall)
+	zeroed_wall.owner = scene_root
 
 	var packed := PackedScene.new()
 	_check(packed.pack(scene_root) == OK, "ProtoWall rail scene packs")
@@ -187,6 +200,8 @@ func _test_rail_save_reload() -> void:
 	loaded_wall.rail_count = 2
 	_check(is_equal_approx(loaded_wall.get_effective_rail_thickness(), 0.8), "Reloaded authored thickness restores when constraints grow")
 	_check(is_equal_approx(loaded_wall.get_effective_lower_rail_height(), 0.6), "Reloaded authored lower height restores when constraints grow")
+	for property: StringName in zeroed:
+		_check(loaded_root.get_child(1).get(property) == zeroed[property], "Save and reload preserves %s = %s" % [property, zeroed[property]])
 
 	loaded_root.queue_free()
 	DirAccess.remove_absolute(ProjectSettings.globalize_path(save_path))
