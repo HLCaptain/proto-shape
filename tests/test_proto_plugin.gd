@@ -2,6 +2,7 @@
 extends Node
 
 const ProtoShape = preload("res://addons/proto_shape/proto_shape.gd")
+const ProtoRamp = preload("res://addons/proto_shape/proto_ramp/proto_ramp.gd")
 const ProtoWall = preload("res://addons/proto_shape/proto_wall/proto_wall.gd")
 
 var failures := 0
@@ -99,6 +100,15 @@ func _check_viewport_input() -> void:
 	await _frames(20)
 	_expect(path.curve.point_count == 1, "Input passes through while no ProtoShape node is selected")
 	await _discard(path)
+
+	var ramp := ProtoRamp.new()
+	await _select(ramp)
+	var segment := _get_arrow(ramp, 1)
+	var behind := _screen(ramp, segment, 0.0)
+	behind = (behind + (behind - _screen(ramp, segment, 1.0)).normalized() * 5.0).round()
+	_drag([behind, behind + Vector2(8, 8), behind])
+	_expect(not ramp.gizmos.is_editing, "Releasing a handle on its press pixel ends the edit")
+	await _discard(ramp)
 
 func _select(node: Node3D) -> void:
 	add_child(node)

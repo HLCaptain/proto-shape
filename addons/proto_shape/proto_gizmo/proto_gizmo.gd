@@ -88,6 +88,10 @@ func _commit_handle(
 	cancel: bool) -> void:
 	_forward_to_provider(gizmo, &"commit_handle", &"commit_handle_for_child", [handle_id, secondary, restore, cancel])
 
+# Otherwise a handle released on its press pixel never ends its edit.
+func _can_commit_handle_on_click() -> bool:
+	return true
+
 func _forward_to_provider(gizmo: EditorNode3DGizmo, method: StringName, wrapper_method: StringName, args: Array = []) -> void:
 	var node := gizmo.get_node_3d()
 	var provider: Variant = _get_gizmo_provider(node)
