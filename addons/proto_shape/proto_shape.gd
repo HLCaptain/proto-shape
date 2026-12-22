@@ -13,6 +13,8 @@ func _enter_tree():
 	add_custom_type("ProtoWall", "Path3D", preload("res://addons/proto_shape/proto_wall/proto_wall.gd"), preload("res://addons/proto_shape/proto_wall/icons/proto-wall-icon.png"))
 	add_custom_type("ProtoGizmoWrapper", "Node", preload("res://addons/proto_shape/proto_gizmo_wrapper/proto_gizmo_wrapper.gd"), preload("res://addons/proto_shape/icons/proto-gizmo-wrapper-icon.png"))
 	add_node_3d_gizmo_plugin(gizmo_plugin)
+	# Arrows take their clicks before the Path3D editor sees them on a ProtoWall.
+	set_input_event_forwarding_always_enabled()
 
 func _exit_tree():
 	gizmo_plugin.shutdown()

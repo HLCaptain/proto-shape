@@ -2,8 +2,11 @@
 extends Node
 
 const ProtoShape = preload("res://addons/proto_shape/proto_shape.gd")
+const ProtoWall = preload("res://addons/proto_shape/proto_wall/proto_wall.gd")
 
 var failures := 0
+var surface: Control
+var camera: Camera3D
 
 func _ready() -> void:
 	if "--proto-shape-tests" in OS.get_cmdline_user_args() and scene_file_path in OS.get_cmdline_args():
@@ -49,6 +52,7 @@ func _run() -> void:
 	for index in range(3):
 		await get_tree().process_frame
 	_expect(EditorInterface.is_plugin_enabled("proto_shape"), "Installed plugin enables through EditorInterface")
+	await _check_viewport_input()
 	EditorInterface.set_plugin_enabled("proto_shape", false)
 	for index in range(3):
 		await get_tree().process_frame
@@ -63,6 +67,84 @@ func _run() -> void:
 	if failures == 0:
 		print("PASS: plugin shortcuts")
 	get_tree().quit(1 if failures else 0)
+
+func _check_viewport_input() -> void:
+	EditorInterface.set_main_screen_editor("3D")
+	await _frames(10)
+	var viewport := EditorInterface.get_editor_viewport_3d(0)
+	camera = viewport.get_camera_3d()
+	for control: Control in viewport.get_parent().get_parent().find_children("*", "Control", false, false):
+		if control.gui_input.get_connections().any(func(connection): return "_sinput" in str(connection["callable"])):
+			surface = control
+
+	var wall := ProtoWall.new()
+	wall.curve = Curve3D.new()
+	wall.curve.add_point(Vector3(-1.5, 0.0, 0.0))
+	wall.curve.add_point(Vector3(1.5, 0.0, 0.0))
+	await _select(wall)
+	var arrow := _screen(wall, _get_arrow(wall, 1), 0.6)
+	_drag([arrow, arrow + Vector2(0, -60)], true)
+	await _frames(20)
+	_expect(not is_equal_approx(wall.height, 2.0), "Ctrl-drag on an arrow edits the wall")
+	_expect(wall.curve.point_count == 2, "Ctrl-drag on an arrow adds no curve point")
+	_drag([Vector2(40, 40)], true)
+	await _frames(20)
+	_expect(wall.curve.point_count == 3, "Ctrl-click beside the arrows still reaches the Path3D editor once")
+	await _discard(wall)
+
+	var path := Path3D.new()
+	path.curve = Curve3D.new()
+	await _select(path)
+	_drag([Vector2(40, 40)], true)
+	await _frames(20)
+	_expect(path.curve.point_count == 1, "Input passes through while no ProtoShape node is selected")
+	await _discard(path)
+
+func _select(node: Node3D) -> void:
+	add_child(node)
+	node.owner = self
+	EditorInterface.get_selection().clear()
+	EditorInterface.edit_node(node)
+	EditorInterface.get_selection().add_node(node)
+	await _frames(10)
+
+func _discard(node: Node3D) -> void:
+	EditorInterface.edit_node(null)
+	EditorInterface.get_selection().clear()
+	await _frames(3)
+	node.queue_free()
+	await _frames(3)
+
+func _get_arrow(node: Node3D, handle_id: int) -> Dictionary:
+	return node.get_proto_gizmo_provider().get_arrow_drag_segments(null).filter(func(segment): return segment["id"] == handle_id)[0]
+
+func _screen(node: Node3D, segment: Dictionary, weight: float) -> Vector2:
+	return camera.unproject_position(node.global_transform * segment["from"].lerp(segment["to"], weight))
+
+## Presses at the first point, moves through all of them and releases at the last.
+func _drag(points: Array, ctrl := false) -> void:
+	var button := InputEventMouseButton.new()
+	button.button_index = MOUSE_BUTTON_LEFT
+	button.ctrl_pressed = ctrl
+	button.button_mask = MOUSE_BUTTON_MASK_LEFT
+	button.pressed = true
+	button.position = points[0]
+	surface.gui_input.emit(button)
+	for point: Vector2 in points:
+		var motion := InputEventMouseMotion.new()
+		motion.button_mask = MOUSE_BUTTON_MASK_LEFT
+		motion.ctrl_pressed = ctrl
+		motion.position = point
+		surface.gui_input.emit(motion)
+	button = button.duplicate()
+	button.button_mask = 0
+	button.pressed = false
+	button.position = points[-1]
+	surface.gui_input.emit(button)
+
+func _frames(count: int) -> void:
+	for index in range(count):
+		await get_tree().process_frame
 
 func _key(plugin, key: Key, pressed: bool, ctrl := false, shift := false) -> void:
 	var event := InputEventKey.new()
