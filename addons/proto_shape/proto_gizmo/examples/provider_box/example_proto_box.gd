@@ -1,17 +1,21 @@
 @tool
 extends Node3D
 
-const _default_width := 2.0
-const _default_height := 1.0
-const _default_depth := 2.0
-
-var _width := _default_width
-var _height := _default_height
-var _depth := _default_depth
-
-@export var width: float: set = set_width, get = get_width
-@export var height: float: set = set_height, get = get_height
-@export var depth: float: set = set_depth, get = get_depth
+@export var width := 2.0:
+	set(value):
+		width = maxf(0.001, value)
+		refresh_shape()
+		update_gizmos()
+@export var height := 1.0:
+	set(value):
+		height = maxf(0.001, value)
+		refresh_shape()
+		update_gizmos()
+@export var depth := 2.0:
+	set(value):
+		depth = maxf(0.001, value)
+		refresh_shape()
+		update_gizmos()
 
 var shape_box: CSGBox3D = null
 var gizmos = null
@@ -21,43 +25,6 @@ func get_proto_gizmo_provider() -> Variant:
 
 func get_proto_gizmo_selection_nodes() -> Array:
 	return [shape_box]
-
-func _property_can_revert(property: StringName) -> bool:
-	return property in [&"width", &"height", &"depth"]
-
-func _property_get_revert(property: StringName) -> Variant:
-	match property:
-		&"width":
-			return _default_width
-		&"height":
-			return _default_height
-		&"depth":
-			return _default_depth
-	return null
-
-func get_width() -> float:
-	return _width
-
-func get_height() -> float:
-	return _height
-
-func get_depth() -> float:
-	return _depth
-
-func set_width(value: float) -> void:
-	_width = max(0.001, value)
-	refresh_shape()
-	update_gizmos()
-
-func set_height(value: float) -> void:
-	_height = max(0.001, value)
-	refresh_shape()
-	update_gizmos()
-
-func set_depth(value: float) -> void:
-	_depth = max(0.001, value)
-	refresh_shape()
-	update_gizmos()
 
 func refresh_shape() -> void:
 	if not is_inside_tree():

@@ -153,8 +153,8 @@ func _test_reversible_rail_values() -> void:
 	if rail_mesh is CSGMesh3D and rail_mesh.mesh != null:
 		rail_vertices = rail_mesh.mesh.surface_get_arrays(0)[Mesh.ARRAY_VERTEX]
 	_check(rail_vertices.size() == 28, "Merged touching rails generate one closed rectangular sweep")
-	_check(is_equal_approx(wall._property_get_revert(&"rail_thickness"), 0.12), "Rail thickness revert stays authored and static")
-	_check(is_equal_approx(wall._property_get_revert(&"lower_rail_height"), 0.45), "Lower rail height revert stays authored and static")
+	_check(is_equal_approx(wall.get_script().get_property_default_value(&"rail_thickness"), 0.12), "Rail thickness revert stays authored and static")
+	_check(is_equal_approx(wall.get_script().get_property_default_value(&"lower_rail_height"), 0.45), "Lower rail height revert stays authored and static")
 
 	wall.queue_free()
 	await process_frame

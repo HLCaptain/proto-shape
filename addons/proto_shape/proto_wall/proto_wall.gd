@@ -104,136 +104,164 @@ const VERTICAL_SPIKE_THICKNESS_RATIO := 1.25
 const MIN_VERTICAL_SPIKE_AGGRESSIVENESS := 0.1
 const MAX_VERTICAL_SPIKE_AGGRESSIVENESS := 4.0
 
-const _default_style := Style.SOLID
-const _default_height := 2.0
-const _default_thickness := 0.25
-const _default_side := WallSide.CENTER
-const _default_path_orientation := PathOrientation.PATH_PERPENDICULAR
-const _default_path_interpolation := PathInterpolation.CORNER_ROUNDED
-const _default_corner_rounding := 0.05
-const _default_corner_angle_step := 10.0
-const _default_sample_simplify_angle := 1.0
-const _default_preserve_vertical_spikes := false
-const _default_vertical_spike_aggressiveness := 1.0
-const _default_follow_use_bake_interval := false
-const _default_direction_source := DirectionSource.INTERPOLATION_TANGENT
-const _default_collisions_enabled := true
-const _default_path_sample_spacing := 0.25
-const _default_rail_count := 2
-const _default_rail_thickness := 0.12
-const _default_lower_rail_height := 0.45
-const _default_post_enabled := true
-const _default_post_placement := PostPlacement.SPACING
-const _default_post_spacing := 1.5
-const _default_post_count := 4
-const _default_post_width := 0.18
-const _default_post_at_start := true
-const _default_post_at_end := true
-
-var _style: Style = _default_style
-var _height := _default_height
-var _thickness := _default_thickness
-var _side: WallSide = _default_side
-var _path_orientation: PathOrientation = _default_path_orientation
-var _path_interpolation: PathInterpolation = _default_path_interpolation
-var _corner_rounding := _default_corner_rounding
-var _corner_angle_step := _default_corner_angle_step
-var _sample_simplify_angle := _default_sample_simplify_angle
-var _preserve_vertical_spikes := _default_preserve_vertical_spikes
-var _vertical_spike_aggressiveness := _default_vertical_spike_aggressiveness
-var _follow_use_bake_interval := _default_follow_use_bake_interval
-var _direction_source: DirectionSource = _default_direction_source
-var _collisions_enabled := _default_collisions_enabled
-var _path_sample_spacing := _default_path_sample_spacing
-var _rail_count := _default_rail_count
-var _rail_thickness := _default_rail_thickness
-var _lower_rail_height := _default_lower_rail_height
-var _post_enabled := _default_post_enabled
-var _post_placement: PostPlacement = _default_post_placement
-var _post_spacing := _default_post_spacing
-var _post_count := _default_post_count
-var _post_width := _default_post_width
-var _post_at_start := _default_post_at_start
-var _post_at_end := _default_post_at_end
-var _material: Material = null
-
 @export_category("Proto Wall")
 ## Selects the generated shape type. [enum Style.SOLID] creates one swept wall
 ## body; [enum Style.RAIL] creates rail bars and optional posts.
-@export var style: Style: set = set_style, get = get_style
+@export var style: Style = Style.SOLID:
+	set(value):
+		style = clampi(value, Style.SOLID, Style.RAIL)
+		_changed(style_changed, false, true)
 ## Enables collision on generated CSG wall, rail, and post nodes.
-@export var collisions_enabled: bool: set = set_collisions_enabled, get = get_collisions_enabled
+@export var collisions_enabled: bool = true:
+	set(value):
+		collisions_enabled = value
+		refresh_shape()
+		collisions_enabled_changed.emit()
 ## Material assigned to generated wall meshes, rail meshes, and posts.
-@export var material: Material: set = set_material, get = get_material
+@export var material: Material = null:
+	set(value):
+		material = value
+		refresh_shape()
+		material_changed.emit()
 @export_group("Path")
 ## Controls whether generated geometry is centered on the path, offset left, or
 ## offset right according to the sampled wall side axis.
-@export var side: WallSide: set = set_side, get = get_side
+@export var side: WallSide = WallSide.CENTER:
+	set(value):
+		side = clampi(value, WallSide.CENTER, WallSide.RIGHT)
+		_changed(side_changed)
 ## Controls whether generated sections pitch with the sampled 3D path tangent or
 ## keep their height upright against [constant Vector3.UP].
-@export var path_orientation: PathOrientation: set = set_path_orientation, get = get_path_orientation
+@export var path_orientation: PathOrientation = PathOrientation.PATH_PERPENDICULAR:
+	set(value):
+		path_orientation = clampi(value, PathOrientation.PATH_PERPENDICULAR, PathOrientation.FIXED_UP)
+		_mark_sampled_basis_dirty()
+		_changed(path_settings_changed)
 ## Controls how [member Path3D.curve] is sampled before walls, rails, posts, and
 ## gizmos are generated.
-@export var path_interpolation: PathInterpolation: set = set_path_interpolation, get = get_path_interpolation
+@export var path_interpolation: PathInterpolation = PathInterpolation.CORNER_ROUNDED:
+	set(value):
+		path_interpolation = clampi(value, PathInterpolation.BAKED_LINEAR, PathInterpolation.LINEAR)
+		_changed(path_settings_changed, true, true)
 ## Follow Curved Path3D only. When enabled, [member Curve3D.bake_interval] is
 ## used as generated sample spacing within ProtoWall's supported spacing range,
 ## and [member path_sample_spacing] is ignored.
-@export var follow_use_bake_interval: bool: set = set_follow_use_bake_interval, get = get_follow_use_bake_interval
+@export var follow_use_bake_interval: bool = false:
+	set(value):
+		follow_use_bake_interval = value
+		_changed(path_settings_changed, true, true)
 ## Distance between generated samples for modes that sample by path length. Lower
 ## values create more sections; higher values create simpler geometry.
-@export_range(0.01, 2.0, 0.01) var path_sample_spacing: float: set = set_path_sample_spacing, get = get_path_sample_spacing
+@export_range(0.01, 2.0, 0.01) var path_sample_spacing: float = 0.25:
+	set(value):
+		path_sample_spacing = clamp(value, MIN_PATH_SAMPLE_SPACING, MAX_PATH_SAMPLE_SPACING)
+		_changed(path_settings_changed, true)
 ## Chooses whether orientation follows final generated segments or the selected
 ## interpolation mode's sampled tangents.
-@export var direction_source: DirectionSource: set = set_direction_source, get = get_direction_source
+@export var direction_source: DirectionSource = DirectionSource.INTERPOLATION_TANGENT:
+	set(value):
+		direction_source = clampi(value, DirectionSource.GENERATED_SEGMENT, DirectionSource.INTERPOLATION_TANGENT)
+		_changed(path_settings_changed, true)
 ## Corner smoothing amount for corner-based modes. Higher values use more of each
 ## adjacent segment for the corner blend or arc.
-@export_range(0.0, 1.0, 0.01) var corner_rounding: float: set = set_corner_rounding, get = get_corner_rounding
+@export_range(0.0, 1.0, 0.01) var corner_rounding: float = 0.05:
+	set(value):
+		corner_rounding = clamp(value, 0.0, 1.0)
+		_changed(path_settings_changed, true)
 ## Maximum angular step for generated corner arcs and adaptive Bezier sampling.
 ## Higher values generate fewer curved sections.
-@export_range(1.0, 45.0, 1.0) var corner_angle_step: float: set = set_corner_angle_step, get = get_corner_angle_step
+@export_range(1.0, 45.0, 1.0) var corner_angle_step: float = 10.0:
+	set(value):
+		corner_angle_step = clamp(value, 1.0, 45.0)
+		_changed(path_settings_changed, true)
 ## Bounded-error simplification tolerance in degrees. Set to [code]0[/code] to
 ## keep all generated samples from the selected interpolation mode.
-@export_range(0.0, 15.0, 0.1) var sample_simplify_angle: float: set = set_sample_simplify_angle, get = get_sample_simplify_angle
+@export_range(0.0, 15.0, 0.1) var sample_simplify_angle: float = 1.0:
+	set(value):
+		sample_simplify_angle = clamp(value, 0.0, 15.0)
+		_changed(path_settings_changed, true)
 ## When enabled, abrupt vertical hills or dips on otherwise straight XZ spans are
 ## kept as sharp control points instead of being smoothed by interpolation.
-@export var preserve_vertical_spikes: bool: set = set_preserve_vertical_spikes, get = get_preserve_vertical_spikes
+@export var preserve_vertical_spikes: bool = false:
+	set(value):
+		preserve_vertical_spikes = value
+		_changed(path_settings_changed, true, true)
 ## Controls how easily [member preserve_vertical_spikes] treats vertical changes
 ## as protected sharp points. Higher values preserve more hills and dips.
-@export_range(0.1, 4.0, 0.05) var vertical_spike_aggressiveness: float: set = set_vertical_spike_aggressiveness, get = get_vertical_spike_aggressiveness
+@export_range(0.1, 4.0, 0.05) var vertical_spike_aggressiveness: float = 1.0:
+	set(value):
+		vertical_spike_aggressiveness = clamp(value, MIN_VERTICAL_SPIKE_AGGRESSIVENESS, MAX_VERTICAL_SPIKE_AGGRESSIVENESS)
+		_changed(path_settings_changed, true)
 @export_group("Dimensions")
 ## Total generated wall or rail height in local units. Rail bars and posts are
 ## clamped to fit inside this height.
-@export_range(0.001, 5.0, 0.01) var height: float: set = set_height, get = get_height
+@export_range(0.001, 5.0, 0.01) var height: float = 2.0:
+	set(value):
+		height = clamp(value, MIN_DIMENSION, MAX_HEIGHT)
+		_changed(height_changed)
 ## Width of the generated wall footprint, rail bars, and rail posts. This is
 ## measured perpendicular to the sampled path.
-@export_range(0.001, 1.0, 0.01) var thickness: float: set = set_thickness, get = get_thickness
+@export_range(0.001, 1.0, 0.01) var thickness: float = 0.25:
+	set(value):
+		thickness = clamp(value, MIN_DIMENSION, MAX_THICKNESS)
+		_changed(thickness_changed, true)
 @export_group("Rail")
 ## Rail style only. Number of horizontal rail bars to generate.
-@export_range(1, 8, 1, "or_greater") var rail_count: int: set = set_rail_count, get = get_rail_count
+@export_range(1, 8, 1, "or_greater") var rail_count: int = 2:
+	set(value):
+		rail_count = max(1, value)
+		_changed(rail_settings_changed)
 ## Rail style only. Authored vertical thickness of each rail bar. Generated
 ## geometry derives a smaller effective value when needed to fit height/count.
-@export_range(0.001, 1.0, 0.01) var rail_thickness: float: set = set_rail_thickness, get = get_rail_thickness
+@export_range(0.001, 1.0, 0.01) var rail_thickness: float = 0.12:
+	set(value):
+		rail_thickness = clamp(value, MIN_DIMENSION, MAX_THICKNESS)
+		_changed(rail_settings_changed)
 ## Rail style only. Authored center height of the lowest rail bar. Generated
 ## geometry clamps an effective value into the current height.
-@export_range(0.0, 5.0, 0.01) var lower_rail_height: float: set = set_lower_rail_height, get = get_lower_rail_height
+@export_range(0.0, 5.0, 0.01) var lower_rail_height: float = 0.45:
+	set(value):
+		lower_rail_height = clamp(value, 0.0, MAX_HEIGHT)
+		_changed(rail_settings_changed)
 ## Rail style only. Enables posts fitted to the generated rail path.
-@export var post_enabled: bool: set = set_post_enabled, get = get_post_enabled
+@export var post_enabled: bool = true:
+	set(value):
+		post_enabled = value
+		_changed(rail_settings_changed, false, true)
 @export_group("Posts")
 ## Rail posts only. Chooses fixed spacing or explicit count distribution.
-@export var post_placement: PostPlacement: set = set_post_placement, get = get_post_placement
+@export var post_placement: PostPlacement = PostPlacement.SPACING:
+	set(value):
+		post_placement = clampi(value, PostPlacement.SPACING, PostPlacement.COUNT)
+		_changed(rail_settings_changed, false, true)
 ## Rail posts only. Distance between posts when [member post_placement] is
 ## [enum PostPlacement.SPACING].
-@export_range(0.1, 100.0, 0.1, "or_greater") var post_spacing: float: set = set_post_spacing, get = get_post_spacing
+@export_range(0.1, 100.0, 0.1, "or_greater") var post_spacing: float = 1.5:
+	set(value):
+		post_spacing = max(MIN_POST_SPACING, value)
+		_changed(rail_settings_changed)
 ## Rail posts only. Number of posts when [member post_placement] is
 ## [enum PostPlacement.COUNT].
-@export_range(1, 128, 1, "or_greater") var post_count: int: set = set_post_count, get = get_post_count
+@export_range(1, 128, 1, "or_greater") var post_count: int = 4:
+	set(value):
+		post_count = max(1, value)
+		_changed(rail_settings_changed)
 ## Rail posts only. Post depth along the path, measured horizontally in Fixed Up
 ## and spatially in Path Perpendicular. Posts bend through covered corners.
-@export_range(0.001, 1.0, 0.01) var post_width: float: set = set_post_width, get = get_post_width
+@export_range(0.001, 1.0, 0.01) var post_width: float = 0.18:
+	set(value):
+		post_width = clamp(value, MIN_DIMENSION, MAX_THICKNESS)
+		_changed(rail_settings_changed)
 ## Rail posts only. Adds a post at the start of the path when using spacing mode.
-@export var post_at_start: bool: set = set_post_at_start, get = get_post_at_start
+@export var post_at_start: bool = true:
+	set(value):
+		post_at_start = value
+		_changed(rail_settings_changed)
 ## Rail posts only. Adds a post at the end of an open path when using spacing mode.
-@export var post_at_end: bool: set = set_post_at_end, get = get_post_at_end
+@export var post_at_end: bool = true:
+	set(value):
+		post_at_end = value
+		_changed(rail_settings_changed)
 
 var generated_shapes: Array[Node3D] = []
 var gizmos = null
@@ -278,173 +306,14 @@ func _hide_property_if(property: Dictionary, hidden: bool) -> void:
 	if hidden:
 		property["usage"] = PROPERTY_USAGE_NO_EDITOR
 
-func _set(property: StringName, value: Variant) -> bool:
-	match property:
-		&"style":
-			set_style(value)
-			return true
-		&"height":
-			set_height(value)
-			return true
-		&"thickness":
-			set_thickness(value)
-			return true
-		&"side":
-			set_side(value)
-			return true
-		&"path_orientation":
-			set_path_orientation(value)
-			return true
-		&"path_interpolation":
-			set_path_interpolation(value)
-			return true
-		&"corner_rounding":
-			set_corner_rounding(value)
-			return true
-		&"corner_angle_step":
-			set_corner_angle_step(value)
-			return true
-		&"sample_simplify_angle":
-			set_sample_simplify_angle(value)
-			return true
-		&"preserve_vertical_spikes":
-			set_preserve_vertical_spikes(value)
-			return true
-		&"vertical_spike_aggressiveness":
-			set_vertical_spike_aggressiveness(value)
-			return true
-		&"follow_use_bake_interval":
-			set_follow_use_bake_interval(value)
-			return true
-		&"direction_source":
-			set_direction_source(value)
-			return true
-		&"collisions_enabled":
-			set_collisions_enabled(value)
-			return true
-		&"path_sample_spacing":
-			set_path_sample_spacing(value)
-			return true
-		&"rail_count":
-			set_rail_count(value)
-			return true
-		&"rail_thickness":
-			set_rail_thickness(value)
-			return true
-		&"lower_rail_height":
-			set_lower_rail_height(value)
-			return true
-		&"post_enabled":
-			set_post_enabled(value)
-			return true
-		&"post_placement":
-			set_post_placement(value)
-			return true
-		&"post_spacing":
-			set_post_spacing(value)
-			return true
-		&"post_count":
-			set_post_count(value)
-			return true
-		&"post_width":
-			set_post_width(value)
-			return true
-		&"post_at_start":
-			set_post_at_start(value)
-			return true
-		&"post_at_end":
-			set_post_at_end(value)
-			return true
-		&"material":
-			set_material(value)
-			return true
-	return false
-
-func _property_can_revert(property: StringName) -> bool:
-	return property in [
-		&"style",
-		&"height",
-		&"thickness",
-		&"side",
-		&"path_orientation",
-		&"path_interpolation",
-		&"corner_rounding",
-		&"corner_angle_step",
-		&"sample_simplify_angle",
-		&"preserve_vertical_spikes",
-		&"vertical_spike_aggressiveness",
-		&"follow_use_bake_interval",
-		&"direction_source",
-		&"collisions_enabled",
-		&"path_sample_spacing",
-		&"rail_count",
-		&"rail_thickness",
-		&"lower_rail_height",
-		&"post_enabled",
-		&"post_placement",
-		&"post_spacing",
-		&"post_count",
-		&"post_width",
-		&"post_at_start",
-		&"post_at_end",
-		&"material",
-	]
-
-func _property_get_revert(property: StringName) -> Variant:
-	match property:
-		&"style":
-			return _default_style
-		&"height":
-			return _default_height
-		&"thickness":
-			return _default_thickness
-		&"side":
-			return _default_side
-		&"path_orientation":
-			return _default_path_orientation
-		&"path_interpolation":
-			return _default_path_interpolation
-		&"corner_rounding":
-			return _default_corner_rounding
-		&"corner_angle_step":
-			return _default_corner_angle_step
-		&"sample_simplify_angle":
-			return _default_sample_simplify_angle
-		&"preserve_vertical_spikes":
-			return _default_preserve_vertical_spikes
-		&"vertical_spike_aggressiveness":
-			return _default_vertical_spike_aggressiveness
-		&"follow_use_bake_interval":
-			return _default_follow_use_bake_interval
-		&"direction_source":
-			return _default_direction_source
-		&"collisions_enabled":
-			return _default_collisions_enabled
-		&"path_sample_spacing":
-			return _default_path_sample_spacing
-		&"rail_count":
-			return _default_rail_count
-		&"rail_thickness":
-			return _default_rail_thickness
-		&"lower_rail_height":
-			return _default_lower_rail_height
-		&"post_enabled":
-			return _default_post_enabled
-		&"post_placement":
-			return _default_post_placement
-		&"post_spacing":
-			return _default_post_spacing
-		&"post_count":
-			return _default_post_count
-		&"post_width":
-			return _default_post_width
-		&"post_at_start":
-			return _default_post_at_start
-		&"post_at_end":
-			return _default_post_at_end
-		&"material":
-			return null
-	return null
+func _changed(changed: Signal, path_dirty := false, relist := false) -> void:
+	if path_dirty:
+		_mark_sampled_path_dirty()
+	if relist:
+		notify_property_list_changed()
+	refresh_shape()
+	changed.emit()
+	update_gizmos()
 
 func get_proto_gizmo_provider() -> Variant:
 	_ensure_gizmos()
@@ -452,60 +321,6 @@ func get_proto_gizmo_provider() -> Variant:
 
 func get_proto_gizmo_selection_nodes() -> Array:
 	return generated_shapes
-
-func get_style() -> Style:
-	return _style
-
-func get_height() -> float:
-	return _height
-
-func get_thickness() -> float:
-	return _thickness
-
-func get_side() -> WallSide:
-	return _side
-
-func get_path_orientation() -> PathOrientation:
-	return _path_orientation
-
-func get_path_interpolation() -> PathInterpolation:
-	return _path_interpolation
-
-func get_corner_rounding() -> float:
-	return _corner_rounding
-
-func get_corner_angle_step() -> float:
-	return _corner_angle_step
-
-func get_sample_simplify_angle() -> float:
-	return _sample_simplify_angle
-
-func get_preserve_vertical_spikes() -> bool:
-	return _preserve_vertical_spikes
-
-func get_vertical_spike_aggressiveness() -> float:
-	return _vertical_spike_aggressiveness
-
-func get_follow_use_bake_interval() -> bool:
-	return _follow_use_bake_interval
-
-func get_direction_source() -> DirectionSource:
-	return _direction_source
-
-func get_collisions_enabled() -> bool:
-	return _collisions_enabled
-
-func get_path_sample_spacing() -> float:
-	return _path_sample_spacing
-
-func get_rail_count() -> int:
-	return _rail_count
-
-func get_rail_thickness() -> float:
-	return _rail_thickness
-
-func get_lower_rail_height() -> float:
-	return _lower_rail_height
 
 ## Returns the thickness used for generated rails after fitting every rail
 ## inside the current height.
@@ -519,71 +334,6 @@ func get_effective_lower_rail_height() -> float:
 	var minimum := effective_thickness / 2.0
 	var maximum := max(minimum, height - effective_thickness * (float(rail_count) - 0.5))
 	return clamp(lower_rail_height, minimum, maximum)
-
-func get_post_enabled() -> bool:
-	return _post_enabled
-
-func get_post_placement() -> PostPlacement:
-	return _post_placement
-
-func get_post_spacing() -> float:
-	return _post_spacing
-
-func get_post_count() -> int:
-	return _post_count
-
-func get_post_width() -> float:
-	return _post_width
-
-func get_post_at_start() -> bool:
-	return _post_at_start
-
-func get_post_at_end() -> bool:
-	return _post_at_end
-
-func get_material() -> Material:
-	return _material
-
-func set_style(value: Style) -> void:
-	_style = clampi(value, Style.SOLID, Style.RAIL)
-	notify_property_list_changed()
-	refresh_shape()
-	style_changed.emit()
-	update_gizmos()
-
-func set_height(value: float) -> void:
-	_height = clamp(value, MIN_DIMENSION, MAX_HEIGHT)
-	refresh_shape()
-	height_changed.emit()
-	update_gizmos()
-
-func set_thickness(value: float) -> void:
-	_thickness = clamp(value, MIN_DIMENSION, MAX_THICKNESS)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	thickness_changed.emit()
-	update_gizmos()
-
-func set_side(value: WallSide) -> void:
-	_side = clampi(value, WallSide.CENTER, WallSide.RIGHT)
-	refresh_shape()
-	side_changed.emit()
-	update_gizmos()
-
-func set_path_orientation(value: PathOrientation) -> void:
-	_path_orientation = clampi(value, PathOrientation.PATH_PERPENDICULAR, PathOrientation.FIXED_UP)
-	_mark_sampled_basis_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_path_interpolation(value: PathInterpolation) -> void:
-	_path_interpolation = clampi(value, PathInterpolation.BAKED_LINEAR, PathInterpolation.LINEAR)
-	_mark_sampled_path_dirty()
-	notify_property_list_changed()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
 
 func _uses_corner_settings() -> bool:
 	return path_interpolation in [
@@ -617,136 +367,6 @@ func _uses_vertical_spike_protection() -> bool:
 		PathInterpolation.ARC_LINE,
 		PathInterpolation.PARALLEL_TRANSPORT_BEZIER,
 	]
-
-func set_corner_rounding(value: float) -> void:
-	_corner_rounding = clamp(value, 0.0, 1.0)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_corner_angle_step(value: float) -> void:
-	_corner_angle_step = clamp(value, 1.0, 45.0)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_sample_simplify_angle(value: float) -> void:
-	_sample_simplify_angle = clamp(value, 0.0, 15.0)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_preserve_vertical_spikes(value: bool) -> void:
-	_preserve_vertical_spikes = value
-	_mark_sampled_path_dirty()
-	notify_property_list_changed()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_vertical_spike_aggressiveness(value: float) -> void:
-	_vertical_spike_aggressiveness = clamp(value, MIN_VERTICAL_SPIKE_AGGRESSIVENESS, MAX_VERTICAL_SPIKE_AGGRESSIVENESS)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_follow_use_bake_interval(value: bool) -> void:
-	_follow_use_bake_interval = value
-	_mark_sampled_path_dirty()
-	notify_property_list_changed()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_direction_source(value: DirectionSource) -> void:
-	_direction_source = clampi(value, DirectionSource.GENERATED_SEGMENT, DirectionSource.INTERPOLATION_TANGENT)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_collisions_enabled(value: bool) -> void:
-	_collisions_enabled = value
-	refresh_shape()
-	collisions_enabled_changed.emit()
-
-func set_path_sample_spacing(value: float) -> void:
-	_path_sample_spacing = clamp(value, MIN_PATH_SAMPLE_SPACING, MAX_PATH_SAMPLE_SPACING)
-	_mark_sampled_path_dirty()
-	refresh_shape()
-	path_settings_changed.emit()
-	update_gizmos()
-
-func set_rail_count(value: int) -> void:
-	_rail_count = max(1, value)
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_rail_thickness(value: float) -> void:
-	_rail_thickness = clamp(value, MIN_DIMENSION, MAX_THICKNESS)
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_lower_rail_height(value: float) -> void:
-	_lower_rail_height = clamp(value, 0.0, MAX_HEIGHT)
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_enabled(value: bool) -> void:
-	_post_enabled = value
-	notify_property_list_changed()
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_placement(value: PostPlacement) -> void:
-	_post_placement = clampi(value, PostPlacement.SPACING, PostPlacement.COUNT)
-	notify_property_list_changed()
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_spacing(value: float) -> void:
-	_post_spacing = max(MIN_POST_SPACING, value)
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_count(value: int) -> void:
-	_post_count = max(1, value)
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_width(value: float) -> void:
-	_post_width = clamp(value, MIN_DIMENSION, MAX_THICKNESS)
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_at_start(value: bool) -> void:
-	_post_at_start = value
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_post_at_end(value: bool) -> void:
-	_post_at_end = value
-	refresh_shape()
-	rail_settings_changed.emit()
-	update_gizmos()
-
-func set_material(value: Variant) -> void:
-	_material = value if value is Material else null
-	refresh_shape()
-	material_changed.emit()
 
 func refresh_shape() -> void:
 	if not is_inside_tree():
@@ -785,12 +405,6 @@ func get_path_point(offset: float) -> Vector3:
 		return Vector3.ZERO
 	return _sample_path_point(offset)
 
-func get_path_forward(offset: float) -> Vector3:
-	return _sample_path_basis(offset).z
-
-func get_wall_up_axis(offset: float) -> Vector3:
-	return _sample_path_basis(offset).y
-
 func get_wall_basis(offset: float) -> Basis:
 	return _sample_path_basis(offset)
 
@@ -798,16 +412,10 @@ func get_segment_aligned_basis(offset: float) -> Basis:
 	_ensure_sampled_bases()
 	if sampled_path_bases.is_empty():
 		return Basis()
-	return _sample_segment_aligned_basis(_get_normalized_path_offset(offset))
+	return _sample_segment_aligned_basis(offset)
 
 func get_post_basis(offset: float) -> Basis:
 	return get_segment_aligned_basis(offset)
-
-func get_path_side_axis(offset: float) -> Vector3:
-	return -_sample_path_basis(offset).x
-
-func get_wall_side_axis(offset: float) -> Vector3:
-	return _sample_path_basis(offset).x
 
 func get_side_center_offset(width: float) -> float:
 	match side:
@@ -911,23 +519,24 @@ func _rebuild_sampled_path() -> void:
 
 	match path_interpolation:
 		PathInterpolation.BAKED_LINEAR:
-			_build_baked_sampled_path(false)
+			_build_baked_sampled_path(false, path_sample_spacing, path_sample_spacing * 0.5)
 		PathInterpolation.BAKED_CUBIC:
-			_build_baked_sampled_path(true)
+			_build_baked_sampled_path(true, path_sample_spacing, path_sample_spacing * 0.5)
 		PathInterpolation.BEZIER:
-			_build_bezier_sampled_path()
+			_build_curve_sampled_path(_get_bezier_points, _sample_bezier, _sample_bezier_tangent, 16)
 		PathInterpolation.CORNER_ROUNDED:
-			_build_corner_rounded_sampled_path()
+			_build_corner_sampled_path(_append_corner_rounded_samples)
 		PathInterpolation.FILLET_PATH:
-			_build_fillet_sampled_path()
+			_build_corner_sampled_path(_append_fillet_samples)
 		PathInterpolation.CENTRIPETAL_CATMULL_ROM:
-			_build_catmull_rom_sampled_path()
+			_build_curve_sampled_path(_get_catmull_points, _sample_centripetal_catmull_rom, _sample_centripetal_catmull_rom_tangent, 12)
 		PathInterpolation.ARC_LINE:
-			_build_arc_line_sampled_path()
+			_build_corner_sampled_path(_append_arc_line_samples)
 		PathInterpolation.PARALLEL_TRANSPORT_BEZIER:
 			_build_parallel_transport_bezier_sampled_path()
 		PathInterpolation.FOLLOW_CURVED_PATH3D:
-			_build_follow_curved_path3d_sampled_path()
+			var spacing := _get_follow_bake_interval_sample_spacing() if follow_use_bake_interval else path_sample_spacing
+			_build_baked_sampled_path(true, spacing, minf(0.05, curve.get_baked_length() * 0.001))
 		PathInterpolation.LINEAR:
 			_build_linear_sampled_path()
 
@@ -939,129 +548,72 @@ func _rebuild_sampled_path() -> void:
 	sampled_path_dirty = false
 	sampled_basis_dirty = true
 
-func _build_baked_sampled_path(cubic: bool) -> void:
-	if _has_vertical_spike_corner():
-		_build_bezier_sampled_path()
-		return
-
+func _build_baked_sampled_path(cubic: bool, spacing: float, forward_step: float) -> void:
 	var length := curve.get_baked_length()
 	if length <= MIN_DIMENSION:
 		return
-
+	forward_step = clampf(forward_step, 0.001, maxf(0.001, length * 0.25))
 	var offset := 0.0
 	while offset < length:
-		_append_sample(curve.sample_baked(offset, cubic), _sample_control_tilt_by_baked_offset(offset, length), offset <= MIN_DIMENSION, _sample_baked_forward(offset, length, cubic))
-		offset += path_sample_spacing
-	if not is_curve_closed():
-		_append_sample(curve.sample_baked(length, cubic), _sample_control_tilt_by_baked_offset(length, length), true, _sample_baked_forward(length, length, cubic))
-
-func _build_follow_curved_path3d_sampled_path() -> void:
-	var length := curve.get_baked_length()
-	if length <= MIN_DIMENSION:
-		return
-	if follow_use_bake_interval:
-		_build_follow_bake_interval_sampled_path(length)
-		return
-
-	var offset := 0.0
-	while offset < length:
-		_append_sample(
-			curve.sample_baked(offset, true),
-			_sample_control_tilt_by_baked_offset(offset, length),
-			offset <= MIN_DIMENSION,
-			_sample_follow_curve_forward(offset, length)
-		)
-		offset += path_sample_spacing
-	if not is_curve_closed():
-		_append_sample(
-			curve.sample_baked(length, true),
-			_sample_control_tilt_by_baked_offset(length, length),
-			true,
-			_sample_follow_curve_forward(length, length)
-		)
-
-func _build_follow_bake_interval_sampled_path(length: float) -> void:
-	var spacing := _get_follow_bake_interval_sample_spacing()
-	var offset := 0.0
-	while offset < length:
-		_append_sample(
-			curve.sample_baked(offset, true),
-			_sample_control_tilt_by_baked_offset(offset, length),
-			offset <= MIN_DIMENSION,
-			_sample_follow_curve_forward(offset, length)
-		)
+		_append_baked_sample(offset, length, cubic, forward_step)
 		offset += spacing
 	if not is_curve_closed():
-		_append_sample(
-			curve.sample_baked(length, true),
-			_sample_control_tilt_by_baked_offset(length, length),
-			true,
-			_sample_follow_curve_forward(length, length)
-		)
+		_append_baked_sample(length, length, cubic, forward_step)
+
+func _append_baked_sample(offset: float, length: float, cubic: bool, forward_step: float) -> void:
+	_append_sample(
+		curve.sample_baked(offset, cubic),
+		_sample_control_tilt_by_baked_offset(offset, length),
+		offset <= MIN_DIMENSION or offset >= length,
+		_sample_baked_forward_with_step(offset, length, cubic, forward_step)
+	)
 
 func _get_follow_bake_interval_sample_spacing() -> float:
 	return clamp(curve.bake_interval, MIN_PATH_SAMPLE_SPACING, MAX_PATH_SAMPLE_SPACING)
 
-func _build_bezier_sampled_path() -> void:
+func _get_bezier_points(index: int, next_index: int) -> Array:
+	var from_point := curve.get_point_position(index)
+	var to_point := curve.get_point_position(next_index)
+	return [from_point, from_point + curve.get_point_out(index), to_point + curve.get_point_in(next_index), to_point]
+
+func _append_vertical_spike_segment(index: int, next_index: int) -> bool:
+	if not _is_vertical_spike_corner(index) and not _is_vertical_spike_corner(next_index):
+		return false
+	if sampled_path_points.is_empty():
+		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), true, _get_control_segment_forward(index, next_index))
+	_append_line_samples(curve.get_point_position(index), curve.get_point_position(next_index), curve.get_point_tilt(index), curve.get_point_tilt(next_index))
+	return true
+
+func _build_curve_sampled_path(get_points: Callable, sample: Callable, tangent: Callable, length_steps: int) -> void:
 	var point_count := curve.get_point_count()
 	var segment_count := point_count if is_curve_closed() else point_count - 1
-	for segment_index in range(segment_count):
-		var next_index := (segment_index + 1) % point_count
-		if _segment_has_vertical_spike(segment_index, next_index):
-			var from_point := curve.get_point_position(segment_index)
-			var to_point := curve.get_point_position(next_index)
-			if sampled_path_points.is_empty():
-				_append_sample(from_point, curve.get_point_tilt(segment_index), true, _get_control_segment_forward(segment_index, next_index))
-			_append_line_samples(from_point, to_point, curve.get_point_tilt(segment_index), curve.get_point_tilt(next_index))
+	for index in range(segment_count):
+		var next_index := (index + 1) % point_count
+		if _append_vertical_spike_segment(index, next_index):
 			continue
-		var p0 := curve.get_point_position(segment_index)
-		var p1 := p0 + curve.get_point_out(segment_index)
-		var p3 := curve.get_point_position(next_index)
-		var p2 := p3 + curve.get_point_in(next_index)
-		var estimated_length := _estimate_bezier_length(p0, p1, p2, p3)
-		var steps := max(1, ceili(estimated_length / path_sample_spacing))
-		for step in range(steps + 1):
-			if segment_index > 0 and step == 0:
-				continue
-			if is_curve_closed() and segment_index == segment_count - 1 and step == steps:
-				continue
+		var points: Array = get_points.call(index, next_index)
+		var steps := maxi(1, ceili(_estimate_curve_length(sample, points, length_steps) / path_sample_spacing))
+		var first := 0 if index == 0 else 1
+		var last := steps - 1 if is_curve_closed() and index == segment_count - 1 else steps
+		for step in range(first, last + 1):
 			var t := float(step) / float(steps)
 			_append_sample(
-				_sample_bezier(p0, p1, p2, p3, t),
-				lerp_angle(curve.get_point_tilt(segment_index), curve.get_point_tilt(next_index), t),
+				sample.callv(points + [t]),
+				lerp_angle(curve.get_point_tilt(index), curve.get_point_tilt(next_index), t),
 				step == 0 or step == steps,
-				_sample_bezier_tangent(p0, p1, p2, p3, t)
+				tangent.callv(points + [t])
 			)
 
 func _build_parallel_transport_bezier_sampled_path() -> void:
 	var point_count := curve.get_point_count()
-	var segment_count := point_count if is_curve_closed() else point_count - 1
-	for segment_index in range(segment_count):
-		var next_index := (segment_index + 1) % point_count
-		if _segment_has_vertical_spike(segment_index, next_index):
-			var from_point := curve.get_point_position(segment_index)
-			var to_point := curve.get_point_position(next_index)
-			if sampled_path_points.is_empty():
-				_append_sample(from_point, curve.get_point_tilt(segment_index), true, _get_control_segment_forward(segment_index, next_index))
-			_append_line_samples(from_point, to_point, curve.get_point_tilt(segment_index), curve.get_point_tilt(next_index))
+	for index in range(point_count if is_curve_closed() else point_count - 1):
+		var next_index := (index + 1) % point_count
+		if _append_vertical_spike_segment(index, next_index):
 			continue
-		var p0 := curve.get_point_position(segment_index)
-		var p1 := p0 + curve.get_point_out(segment_index)
-		var p3 := curve.get_point_position(next_index)
-		var p2 := p3 + curve.get_point_in(next_index)
-		if segment_index == 0:
-			_append_sample(p0, curve.get_point_tilt(segment_index), true, _sample_bezier_tangent(p0, p1, p2, p3, 0.0))
-		_append_adaptive_bezier_samples(
-			p0,
-			p1,
-			p2,
-			p3,
-			0.0,
-			1.0,
-			curve.get_point_tilt(segment_index),
-			curve.get_point_tilt(next_index),
-			0
-		)
+		var points := _get_bezier_points(index, next_index)
+		if index == 0:
+			_append_sample(points[0], curve.get_point_tilt(index), true, _sample_bezier_tangent.callv(points + [0.0]))
+		_append_adaptive_bezier_samples.callv(points + [0.0, 1.0, curve.get_point_tilt(index), curve.get_point_tilt(next_index), 0])
 
 func _append_adaptive_bezier_samples(
 	p0: Vector3,
@@ -1089,19 +641,6 @@ func _append_adaptive_bezier_samples(
 	var tilt_ratio := to_t
 	_append_sample(to_point, lerp_angle(from_tilt, to_tilt, tilt_ratio), to_t >= 1.0 - 0.000001, _sample_bezier_tangent(p0, p1, p2, p3, to_t))
 
-func _build_corner_rounded_sampled_path() -> void:
-	var point_count := curve.get_point_count()
-	if point_count < 2:
-		return
-	if point_count < 3 or corner_rounding <= 0.0:
-		_build_control_polyline_sampled_path()
-		return
-
-	if is_curve_closed():
-		_build_closed_corner_rounded_sampled_path()
-	else:
-		_build_open_corner_rounded_sampled_path()
-
 func _build_control_polyline_sampled_path() -> void:
 	var point_count := curve.get_point_count()
 	_append_sample(curve.get_point_position(0), curve.get_point_tilt(0), true, _get_control_point_forward(0))
@@ -1119,110 +658,38 @@ func _build_linear_sampled_path() -> void:
 		var keep := not is_curve_closed() and (index == 0 or index == point_count - 1)
 		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), keep, _get_linear_control_point_forward(index))
 
-func _build_open_corner_rounded_sampled_path() -> void:
+func _build_corner_sampled_path(corner_appender: Callable) -> void:
 	var point_count := curve.get_point_count()
-	_append_sample(curve.get_point_position(0), curve.get_point_tilt(0), true, _get_control_segment_forward(0, 1))
-	for index in range(1, point_count - 1):
-		var corner := _get_corner_data(index)
-		if corner["vertical_spike"]:
-			_append_vertical_spike_corner_sample(index)
-			continue
-		_append_sample(corner["entry_point"], corner["entry_tilt"], true, corner["incoming_forward"])
-		_append_corner_rounded_samples(corner)
-	_append_sample(curve.get_point_position(point_count - 1), curve.get_point_tilt(point_count - 1), true, _get_control_segment_forward(point_count - 2, point_count - 1))
-
-func _build_closed_corner_rounded_sampled_path() -> void:
-	var point_count := curve.get_point_count()
+	if point_count < 3 or corner_rounding <= 0.0:
+		_build_control_polyline_sampled_path()
+		return
+	if not is_curve_closed():
+		_append_sample(curve.get_point_position(0), curve.get_point_tilt(0), true, _get_control_segment_forward(0, 1))
+		for index in range(1, point_count - 1):
+			_append_corner(index, corner_appender)
+		_append_sample(curve.get_point_position(point_count - 1), curve.get_point_tilt(point_count - 1), true, _get_control_segment_forward(point_count - 2, point_count - 1))
+		return
+	# A closed path starts after its first corner and returns to it at the end.
 	var first_corner := _get_corner_data(0)
 	if first_corner["vertical_spike"]:
 		_append_vertical_spike_corner_sample(0)
 	else:
 		_append_sample(first_corner["exit_point"], first_corner["exit_tilt"], true, first_corner["outgoing_forward"])
 	for index in range(1, point_count):
-		var corner := _get_corner_data(index)
-		if corner["vertical_spike"]:
-			_append_vertical_spike_corner_sample(index)
-			continue
-		_append_sample(corner["entry_point"], corner["entry_tilt"], true, corner["incoming_forward"])
-		_append_corner_rounded_samples(corner)
+		_append_corner(index, corner_appender)
 	if not first_corner["vertical_spike"]:
-		_append_sample(first_corner["entry_point"], first_corner["entry_tilt"], true, first_corner["incoming_forward"])
-		_append_corner_rounded_samples(first_corner)
+		_append_corner(0, corner_appender)
 
-func _build_fillet_sampled_path() -> void:
-	_build_corner_sampled_path(Callable(self, "_append_fillet_samples"))
-
-func _build_arc_line_sampled_path() -> void:
-	_build_corner_sampled_path(Callable(self, "_append_arc_line_samples"))
-
-func _build_corner_sampled_path(corner_appender: Callable) -> void:
-	var point_count := curve.get_point_count()
-	if point_count < 2:
+func _append_corner(index: int, corner_appender: Callable) -> void:
+	var corner := _get_corner_data(index)
+	if corner["vertical_spike"]:
+		_append_vertical_spike_corner_sample(index)
 		return
-	if point_count < 3 or corner_rounding <= 0.0:
-		_build_control_polyline_sampled_path()
-		return
+	_append_sample(corner["entry_point"], corner["entry_tilt"], true, corner["incoming_forward"])
+	corner_appender.call(corner)
 
-	if is_curve_closed():
-		var first_corner := _get_corner_data(0)
-		if first_corner["vertical_spike"]:
-			_append_vertical_spike_corner_sample(0)
-		else:
-			_append_sample(first_corner["exit_point"], first_corner["exit_tilt"], true, first_corner["outgoing_forward"])
-		for index in range(1, point_count):
-			var corner := _get_corner_data(index)
-			if corner["vertical_spike"]:
-				_append_vertical_spike_corner_sample(index)
-				continue
-			_append_sample(corner["entry_point"], corner["entry_tilt"], true, corner["incoming_forward"])
-			corner_appender.call(corner)
-		if not first_corner["vertical_spike"]:
-			_append_sample(first_corner["entry_point"], first_corner["entry_tilt"], true, first_corner["incoming_forward"])
-			corner_appender.call(first_corner)
-		return
-
-	_append_sample(curve.get_point_position(0), curve.get_point_tilt(0), true, _get_control_segment_forward(0, 1))
-	for index in range(1, point_count - 1):
-		var corner := _get_corner_data(index)
-		if corner["vertical_spike"]:
-			_append_vertical_spike_corner_sample(index)
-			continue
-		_append_sample(corner["entry_point"], corner["entry_tilt"], true, corner["incoming_forward"])
-		corner_appender.call(corner)
-	_append_sample(curve.get_point_position(point_count - 1), curve.get_point_tilt(point_count - 1), true, _get_control_segment_forward(point_count - 2, point_count - 1))
-
-func _build_catmull_rom_sampled_path() -> void:
-	var point_count := curve.get_point_count()
-	if point_count < 2:
-		return
-
-	var segment_count := point_count if is_curve_closed() else point_count - 1
-	for index in range(segment_count):
-		if _segment_has_vertical_spike(index, (index + 1) % point_count):
-			var from_point := curve.get_point_position(index)
-			var to_point := curve.get_point_position((index + 1) % point_count)
-			if sampled_path_points.is_empty():
-				_append_sample(from_point, curve.get_point_tilt(index), true, _get_control_segment_forward(index, (index + 1) % point_count))
-			_append_line_samples(from_point, to_point, curve.get_point_tilt(index), curve.get_point_tilt((index + 1) % point_count))
-			continue
-		var p1 := curve.get_point_position(index)
-		var p2 := curve.get_point_position((index + 1) % point_count)
-		var p0 := _get_catmull_point(index - 1)
-		var p3 := _get_catmull_point(index + 2)
-		var estimated_length := _estimate_catmull_rom_length(p0, p1, p2, p3)
-		var steps := max(1, ceili(estimated_length / path_sample_spacing))
-		for step in range(steps + 1):
-			if index > 0 and step == 0:
-				continue
-			if is_curve_closed() and index == segment_count - 1 and step == steps:
-				continue
-			var t := float(step) / float(steps)
-			_append_sample(
-				_sample_centripetal_catmull_rom(p0, p1, p2, p3, t),
-				lerp_angle(curve.get_point_tilt(index), curve.get_point_tilt((index + 1) % point_count), t),
-				step == 0 or step == steps,
-				_sample_centripetal_catmull_rom_tangent(p0, p1, p2, p3, t)
-			)
+func _get_catmull_points(index: int, next_index: int) -> Array:
+	return [_get_catmull_point(index - 1), curve.get_point_position(index), curve.get_point_position(next_index), _get_catmull_point(index + 2)]
 
 func _get_catmull_point(index: int) -> Vector3:
 	var point_count := curve.get_point_count()
@@ -1258,15 +725,6 @@ func _interpolate_knot_point(a: Vector3, b: Vector3, ta: float, tb: float, t: fl
 		return b
 	return a * ((tb - t) / denominator) + b * ((t - ta) / denominator)
 
-func _estimate_catmull_rom_length(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3) -> float:
-	var length := 0.0
-	var previous := p1
-	for step in range(1, 13):
-		var point := _sample_centripetal_catmull_rom(p0, p1, p2, p3, float(step) / 12.0)
-		length += previous.distance_to(point)
-		previous = point
-	return length
-
 func _get_corner_data(index: int) -> Dictionary:
 	var point_count := curve.get_point_count()
 	var previous_index := (index - 1 + point_count) % point_count
@@ -1281,15 +739,13 @@ func _get_corner_data(index: int) -> Dictionary:
 	var entry_limit := _get_limited_corner_cut(index, previous_index, previous_length, desired_cut)
 	var exit_limit := _get_limited_corner_cut(index, next_index, next_length, desired_cut)
 	var corner_cut := min(entry_limit, exit_limit)
-	var entry_cut := corner_cut
-	var exit_cut := corner_cut
-	var entry_ratio: float = 1.0 - entry_cut / previous_length
-	var exit_ratio: float = exit_cut / next_length
+	var entry_ratio: float = 1.0 - corner_cut / previous_length
+	var exit_ratio: float = corner_cut / next_length
 	var incoming_forward := _get_safe_forward(point - previous)
 	var outgoing_forward := _get_safe_forward(next - point)
 	return {
 		"point": point,
-		"entry_point": point.lerp(previous, entry_cut / previous_length),
+		"entry_point": point.lerp(previous, corner_cut / previous_length),
 		"exit_point": point.lerp(next, exit_ratio),
 		"point_tilt": curve.get_point_tilt(index),
 		"entry_tilt": lerp_angle(curve.get_point_tilt(previous_index), curve.get_point_tilt(index), entry_ratio),
@@ -1335,20 +791,6 @@ func _is_vertical_spike_corner(index: int) -> bool:
 	var local_planar_length: float = min(incoming_length, outgoing_length)
 	var base_threshold: float = max(thickness * VERTICAL_SPIKE_THICKNESS_RATIO, local_planar_length * VERTICAL_SPIKE_HEIGHT_RATIO)
 	return y_delta > base_threshold / vertical_spike_aggressiveness
-
-func _segment_has_vertical_spike(from_index: int, to_index: int) -> bool:
-	return _is_vertical_spike_corner(from_index) or _is_vertical_spike_corner(to_index)
-
-func _has_vertical_spike_corner() -> bool:
-	var point_count := curve.get_point_count()
-	if point_count < 3:
-		return false
-	var start_index := 0 if is_curve_closed() else 1
-	var end_index := point_count if is_curve_closed() else point_count - 1
-	for index in range(start_index, end_index):
-		if _is_vertical_spike_corner(index):
-			return true
-	return false
 
 func _get_desired_corner_cut(index: int) -> float:
 	var point_count := curve.get_point_count()
@@ -1453,15 +895,12 @@ func _append_corner_rounded_samples(corner: Dictionary) -> void:
 	var handle_ratio := _get_rounded_corner_handle_ratio(turn_angle)
 	var entry_handle := entry + incoming_forward * entry_cut * handle_ratio
 	var exit_handle := exit - outgoing_forward * exit_cut * handle_ratio
-	var estimated_length := _estimate_bezier_length(entry, entry_handle, exit_handle, exit)
-	var angle_steps := ceili(turn_angle / deg_to_rad(corner_angle_step))
-	var length_steps := ceili(estimated_length / path_sample_spacing)
-	var steps := max(1, max(angle_steps, length_steps))
+	var estimated_length := _estimate_curve_length(_sample_bezier, [entry, entry_handle, exit_handle, exit], 16)
+	var steps := _get_adaptive_arc_steps(turn_angle, estimated_length)
 	for step in range(1, steps + 1):
 		var t := float(step) / float(steps)
 		var sample := exit if step == steps else _sample_bezier(entry, entry_handle, exit_handle, exit, t)
-		var tilt := lerp_angle(lerp_angle(corner["entry_tilt"], corner["point_tilt"], t), lerp_angle(corner["point_tilt"], corner["exit_tilt"], t), t)
-		_append_sample(sample, tilt, step == steps, _sample_bezier_tangent(entry, entry_handle, exit_handle, exit, t))
+		_append_sample(sample, _corner_tilt(corner, t), step == steps, _sample_bezier_tangent(entry, entry_handle, exit_handle, exit, t))
 
 func _get_rounded_corner_handle_ratio(turn_angle: float) -> float:
 	if turn_angle <= deg_to_rad(0.1):
@@ -1487,13 +926,12 @@ func _append_tight_corner_round_samples(corner: Dictionary) -> void:
 	var bulge: float = max(0.0, corner_depth - clearance) * 0.35
 	var bulge_direction := corner_direction.normalized() if corner_depth > 0.000001 else Vector3.ZERO
 	var turn_angle := incoming_forward.angle_to(outgoing_forward)
-	var steps := max(3, max(ceili(turn_angle / deg_to_rad(corner_angle_step)), ceili(chord.length() / path_sample_spacing)))
+	var steps := maxi(3, _get_adaptive_arc_steps(turn_angle, chord.length()))
 	for step in range(1, steps + 1):
 		var t := float(step) / float(steps)
 		var smooth_t := t * t * (3.0 - 2.0 * t)
 		var sample := exit if step == steps else entry.lerp(exit, smooth_t) + bulge_direction * sin(PI * t) * bulge
-		var tilt := lerp_angle(lerp_angle(corner["entry_tilt"], corner["point_tilt"], smooth_t), lerp_angle(corner["point_tilt"], corner["exit_tilt"], smooth_t), smooth_t)
-		_append_sample(sample, tilt, step == steps, _blend_forwards(incoming_forward, outgoing_forward, smooth_t))
+		_append_sample(sample, _corner_tilt(corner, smooth_t), step == steps, _blend_forwards(incoming_forward, outgoing_forward, smooth_t))
 
 func _blend_forwards(from_forward: Vector3, to_forward: Vector3, weight: float) -> Vector3:
 	var blended := from_forward.lerp(to_forward, weight)
@@ -1506,44 +944,21 @@ func _should_bevel_tight_corner(cut_distance: float, turn_angle: float) -> bool:
 		return true
 	return turn_angle >= deg_to_rad(150.0) and cut_distance <= thickness * 2.0
 
-func _append_quadratic_samples(from_point: Vector3, control_point: Vector3, to_point: Vector3, from_tilt: float, control_tilt: float, to_tilt: float) -> void:
-	var estimated_length := from_point.distance_to(control_point) + control_point.distance_to(to_point)
-	var corner_angle := (control_point - from_point).angle_to(to_point - control_point)
-	var angle_steps := ceili(corner_angle / deg_to_rad(corner_angle_step))
-	var length_steps := ceili(estimated_length / path_sample_spacing)
-	var steps := max(1, max(angle_steps, length_steps))
-	for step in range(1, steps + 1):
-		var t := float(step) / float(steps)
-		var inverse := 1.0 - t
-		var point := to_point if step == steps else inverse * inverse * from_point + 2.0 * inverse * t * control_point + t * t * to_point
-		var tilt := lerp_angle(lerp_angle(from_tilt, control_tilt, t), lerp_angle(control_tilt, to_tilt, t), t)
-		_append_sample(point, tilt, step == steps, _sample_quadratic_tangent(from_point, control_point, to_point, t))
-
 func _append_fillet_samples(corner: Dictionary) -> void:
 	var entry: Vector3 = corner["entry_point"]
 	var point: Vector3 = corner["point"]
 	var exit: Vector3 = corner["exit_point"]
 	var incoming := point - entry
 	var outgoing := exit - point
-	if incoming.length_squared() <= 0.000001 or outgoing.length_squared() <= 0.000001:
-		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
-		return
-
 	var in_direction := incoming.normalized()
-	var out_direction := outgoing.normalized()
-	var normal := in_direction.cross(out_direction)
-	if normal.length_squared() <= 0.000001:
+	var normal := in_direction.cross(outgoing.normalized())
+	var turn_angle := in_direction.angle_to(outgoing.normalized())
+	if normal.length_squared() <= 0.000001 or turn_angle <= deg_to_rad(0.1):
 		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
 		return
 	normal = normal.normalized()
-
-	var turn_angle := in_direction.angle_to(out_direction)
-	if turn_angle <= deg_to_rad(0.1):
-		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
-		return
 	var radius: float = incoming.length() / max(0.001, tan(turn_angle / 2.0))
-	var center: Vector3 = entry + normal.cross(in_direction).normalized() * radius
-	_append_arc_samples(center, normal, entry, exit, corner["entry_tilt"], corner["point_tilt"], corner["exit_tilt"])
+	_append_arc_samples(entry + normal.cross(in_direction).normalized() * radius, normal, corner)
 
 func _append_arc_line_samples(corner: Dictionary) -> void:
 	var entry: Vector3 = corner["entry_point"]
@@ -1559,17 +974,9 @@ func _append_arc_line_samples(corner: Dictionary) -> void:
 	var in_direction := incoming.normalized()
 	var out_direction := outgoing.normalized()
 	var turn_cross := in_direction.cross(out_direction)
-	if abs(turn_cross) <= 0.000001:
-		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
-		return
-
 	var turn_angle := abs(in_direction.angle_to(out_direction))
-	if turn_angle <= deg_to_rad(0.1):
-		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
-		return
-
 	var planar_cut: float = min(incoming.length(), outgoing.length())
-	if planar_cut <= MIN_DIMENSION:
+	if abs(turn_cross) <= 0.000001 or turn_angle <= deg_to_rad(0.1) or planar_cut <= MIN_DIMENSION:
 		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
 		return
 	if _should_bevel_tight_corner(planar_cut, turn_angle):
@@ -1596,28 +1003,24 @@ func _append_arc_line_samples(corner: Dictionary) -> void:
 		var rotated: Vector2 = start_vector.rotated(signed_angle * t)
 		var sample_2d: Vector2 = center_2d + rotated
 		var y := lerp(arc_entry.y, arc_exit.y, t)
-		var tilt := lerp_angle(lerp_angle(corner["entry_tilt"], corner["point_tilt"], t), lerp_angle(corner["point_tilt"], corner["exit_tilt"], t), t)
-		_append_sample(arc_exit if step == steps else Vector3(sample_2d.x, y, sample_2d.y), tilt, step == steps, _sample_arc_line_tangent(start_vector, signed_angle, arc_entry.y, arc_exit.y, t))
+		_append_sample(arc_exit if step == steps else Vector3(sample_2d.x, y, sample_2d.y), _corner_tilt(corner, t), step == steps, _sample_arc_line_tangent(start_vector, signed_angle, arc_entry.y, arc_exit.y, t))
 
 	if arc_exit.distance_squared_to(exit) > 0.000001:
 		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
 
-func _append_arc_samples(center: Vector3, normal: Vector3, entry: Vector3, exit: Vector3, entry_tilt: float, point_tilt: float, exit_tilt: float) -> void:
-	var start_vector := entry - center
-	var end_vector := exit - center
-	if start_vector.length_squared() <= 0.000001 or end_vector.length_squared() <= 0.000001:
-		_append_sample(exit, exit_tilt, true, _get_safe_forward(exit - entry))
-		return
+func _corner_tilt(corner: Dictionary, t: float) -> float:
+	return lerp_angle(lerp_angle(corner["entry_tilt"], corner["point_tilt"], t), lerp_angle(corner["point_tilt"], corner["exit_tilt"], t), t)
 
+func _append_arc_samples(center: Vector3, normal: Vector3, corner: Dictionary) -> void:
+	var exit: Vector3 = corner["exit_point"]
+	var start_vector: Vector3 = corner["entry_point"] - center
+	var end_vector := exit - center
 	var signed_angle := atan2(normal.dot(start_vector.cross(end_vector)), start_vector.dot(end_vector))
-	var arc_length: float = abs(signed_angle) * start_vector.length()
-	var steps := _get_adaptive_arc_steps(abs(signed_angle), arc_length)
+	var steps := _get_adaptive_arc_steps(abs(signed_angle), abs(signed_angle) * start_vector.length())
 	for step in range(1, steps + 1):
 		var t := float(step) / float(steps)
 		var radial := start_vector.rotated(normal, signed_angle * t)
-		var point := exit if step == steps else center + radial
-		var tilt := lerp_angle(lerp_angle(entry_tilt, point_tilt, t), lerp_angle(point_tilt, exit_tilt, t), t)
-		_append_sample(point, tilt, step == steps, _sample_arc_tangent(normal, radial, signed_angle))
+		_append_sample(exit if step == steps else center + radial, _corner_tilt(corner, t), step == steps, _get_safe_forward(normal.cross(radial) * sign(signed_angle)))
 
 func _get_adaptive_arc_steps(angle: float, arc_length: float) -> int:
 	var angle_steps := ceili(angle / deg_to_rad(corner_angle_step))
@@ -1636,84 +1039,44 @@ func _append_sample(point: Vector3, tilt: float, keep: bool = false, forward: Ve
 	sampled_path_forwards.append(forward.normalized() if forward.length_squared() > 0.000001 else Vector3.ZERO)
 	sampled_path_keep.append(keep)
 
-func _get_last_sample_point() -> Vector3:
-	return sampled_path_points[sampled_path_points.size() - 1]
-
-func _get_last_sample_tilt() -> float:
-	return sampled_path_tilts[sampled_path_tilts.size() - 1]
-
 func _remove_closed_duplicate_sample() -> void:
-	if not is_curve_closed() or sampled_path_points.size() < 2:
-		return
-	if sampled_path_points[0].distance_squared_to(sampled_path_points[sampled_path_points.size() - 1]) <= 0.000001:
-		sampled_path_points.remove_at(sampled_path_points.size() - 1)
-		sampled_path_tilts.remove_at(sampled_path_tilts.size() - 1)
-		sampled_path_forwards.remove_at(sampled_path_forwards.size() - 1)
-		sampled_path_keep.remove_at(sampled_path_keep.size() - 1)
+	var last := sampled_path_points.size() - 1
+	if is_curve_closed() and last > 0 and sampled_path_points[0].distance_squared_to(sampled_path_points[last]) <= 0.000001:
+		_remove_sample(last)
+
+func _remove_sample(index: int) -> void:
+	sampled_path_points.remove_at(index)
+	sampled_path_tilts.remove_at(index)
+	sampled_path_forwards.remove_at(index)
+	sampled_path_keep.remove_at(index)
 
 func _simplify_sampled_path() -> void:
-	if not _can_simplify_samples() or sample_simplify_angle <= 0.0 or sampled_path_points.size() < 3:
+	var point_count := sampled_path_points.size()
+	if not _uses_sample_simplify() or sample_simplify_angle <= 0.0 or point_count < 3:
 		return
-
 	var angle_threshold := deg_to_rad(sample_simplify_angle)
 	var distance_tolerance := _get_simplify_distance_tolerance(angle_threshold)
-	var point_count := sampled_path_points.size()
 	var keep_flags: Array[bool] = []
-	keep_flags.resize(point_count)
-	for index in range(point_count):
-		keep_flags[index] = sampled_path_keep[index]
-
-	if is_curve_closed():
-		_mark_closed_simplified_samples(keep_flags, angle_threshold, distance_tolerance)
-	else:
+	keep_flags.assign(sampled_path_keep)
+	if not is_curve_closed():
 		keep_flags[0] = true
 		keep_flags[point_count - 1] = true
-		_mark_open_simplified_samples(keep_flags, angle_threshold, distance_tolerance)
-
-	var simplified_points := PackedVector3Array()
-	var simplified_tilts := PackedFloat32Array()
-	var simplified_forwards := PackedVector3Array()
-	var simplified_keeps: Array = []
+	elif not keep_flags.has(true):
+		keep_flags[0] = true
+	var anchors: Array[int] = []
 	for index in range(point_count):
 		if keep_flags[index]:
-			simplified_points.append(sampled_path_points[index])
-			simplified_tilts.append(sampled_path_tilts[index])
-			simplified_forwards.append(sampled_path_forwards[index])
-			simplified_keeps.append(sampled_path_keep[index])
-
-	if is_curve_closed() and simplified_points.size() < 3:
-		return
-	if not is_curve_closed() and simplified_points.size() < 2:
-		return
-	sampled_path_points = simplified_points
-	sampled_path_tilts = simplified_tilts
-	sampled_path_forwards = simplified_forwards
-	sampled_path_keep = simplified_keeps
-
-func _mark_open_simplified_samples(keep_flags: Array[bool], angle_threshold: float, distance_tolerance: float) -> void:
-	var anchors := _get_sorted_keep_indices(keep_flags)
+			anchors.append(index)
+	if is_curve_closed():
+		anchors.append(anchors[0] + point_count)
 	for index in range(anchors.size() - 1):
 		_mark_simplified_span(anchors[index], anchors[index + 1], keep_flags, angle_threshold, distance_tolerance)
 
-func _mark_closed_simplified_samples(keep_flags: Array[bool], angle_threshold: float, distance_tolerance: float) -> void:
-	var point_count := sampled_path_points.size()
-	var anchors := _get_sorted_keep_indices(keep_flags)
-	if anchors.is_empty():
-		anchors.append(0)
-		keep_flags[0] = true
-	for index in range(anchors.size()):
-		var from_index: int = anchors[index]
-		var to_index: int = anchors[(index + 1) % anchors.size()]
-		if index == anchors.size() - 1:
-			to_index += point_count
-		_mark_simplified_span(from_index, to_index, keep_flags, angle_threshold, distance_tolerance)
-
-func _get_sorted_keep_indices(keep_flags: Array[bool]) -> Array[int]:
-	var indices: Array[int] = []
-	for index in range(keep_flags.size()):
-		if keep_flags[index]:
-			indices.append(index)
-	return indices
+	if keep_flags.count(true) < (3 if is_curve_closed() else 2):
+		return
+	for index in range(point_count - 1, -1, -1):
+		if not keep_flags[index]:
+			_remove_sample(index)
 
 func _mark_simplified_span(from_index: int, to_index: int, keep_flags: Array[bool], angle_threshold: float, distance_tolerance: float) -> void:
 	if to_index - from_index <= 1:
@@ -1738,42 +1101,21 @@ func _get_simplify_sample_score(from_index: int, to_index: int, sample_index: in
 	var from_point := _get_virtual_sample_point(from_index)
 	var to_point := _get_virtual_sample_point(to_index)
 	var point := _get_virtual_sample_point(sample_index)
-	var distance_score: float = _point_segment_distance(point, from_point, to_point) / max(MIN_DIMENSION, distance_tolerance)
+	var distance_score: float = point.distance_to(Geometry3D.get_closest_point_to_segment(point, from_point, to_point)) / max(MIN_DIMENSION, distance_tolerance)
 	var segment_forward := _get_safe_forward(to_point - from_point)
-	var tangent_score: float = _get_source_sample_forward(posmod(sample_index, sampled_path_points.size())).angle_to(segment_forward) / max(0.0001, angle_threshold)
+	var tangent_score: float = sampled_path_forwards[posmod(sample_index, sampled_path_points.size())].angle_to(segment_forward) / max(0.0001, angle_threshold)
 	var tilt_score: float = _get_simplify_tilt_error(from_index, to_index, sample_index) / max(0.0001, angle_threshold)
 	return max(distance_score, max(tangent_score, tilt_score))
 
 func _get_virtual_sample_point(index: int) -> Vector3:
 	return sampled_path_points[posmod(index, sampled_path_points.size())]
 
-func _get_source_sample_forward(index: int) -> Vector3:
-	if index < sampled_path_forwards.size() and sampled_path_forwards[index].length_squared() > 0.000001:
-		return sampled_path_forwards[index].normalized()
-	var point_count := sampled_path_points.size()
-	var previous := sampled_path_points[(index - 1 + point_count) % point_count]
-	var next := sampled_path_points[(index + 1) % point_count]
-	if not is_curve_closed():
-		if index == 0:
-			previous = sampled_path_points[0]
-		elif index == point_count - 1:
-			next = sampled_path_points[point_count - 1]
-	return _get_safe_forward(next - previous)
-
 func _get_simplify_tilt_error(from_index: int, to_index: int, sample_index: int) -> float:
 	var from_tilt := sampled_path_tilts[posmod(from_index, sampled_path_tilts.size())]
 	var to_tilt := sampled_path_tilts[posmod(to_index, sampled_path_tilts.size())]
 	var sample_tilt := sampled_path_tilts[posmod(sample_index, sampled_path_tilts.size())]
 	var ratio := float(sample_index - from_index) / float(max(1, to_index - from_index))
-	return _get_angle_delta(sample_tilt, lerp_angle(from_tilt, to_tilt, ratio))
-
-func _point_segment_distance(point: Vector3, from_point: Vector3, to_point: Vector3) -> float:
-	var segment := to_point - from_point
-	var length_squared := segment.length_squared()
-	if length_squared <= 0.000001:
-		return point.distance_to(from_point)
-	var ratio := clamp((point - from_point).dot(segment) / length_squared, 0.0, 1.0)
-	return point.distance_to(from_point + segment * ratio)
+	return absf(angle_difference(sample_tilt, lerp_angle(from_tilt, to_tilt, ratio)))
 
 func _get_simplify_distance_tolerance(angle_threshold: float) -> float:
 	var total_length := 0.0
@@ -1784,36 +1126,11 @@ func _get_simplify_distance_tolerance(angle_threshold: float) -> float:
 	var average_length := total_length / float(max(1, segment_count))
 	return max(MIN_DIMENSION, average_length * sin(angle_threshold))
 
-func _can_simplify_samples() -> bool:
-	return _uses_sample_simplify()
-
 func _rebuild_sampled_forwards_from_segments() -> void:
-	sampled_path_forwards.clear()
-	for index in range(sampled_path_points.size()):
-		sampled_path_forwards.append(_get_segment_forward_for_sample(index))
-
-func _get_segment_forward_for_sample(index: int) -> Vector3:
-	var point_count := sampled_path_points.size()
-	if point_count < 2:
-		return Vector3.FORWARD
-
-	var from_point: Vector3
-	var to_point: Vector3
-	if index >= point_count - 1:
-		if is_curve_closed():
-			from_point = sampled_path_points[index]
-			to_point = sampled_path_points[0]
-		else:
-			from_point = sampled_path_points[index - 1]
-			to_point = sampled_path_points[index]
-	else:
-		from_point = sampled_path_points[index]
-		to_point = sampled_path_points[index + 1]
-
-	return _get_safe_forward(to_point - from_point)
-
-func _get_angle_delta(from: float, to: float) -> float:
-	return abs(wrapf(to - from, -PI, PI))
+	var count := sampled_path_points.size()
+	for index in range(count):
+		var from := index if is_curve_closed() or index < count - 1 else maxi(0, index - 1)
+		sampled_path_forwards[index] = _get_safe_forward(sampled_path_points[(from + 1) % count] - sampled_path_points[from])
 
 func _rebuild_sample_offsets() -> void:
 	if sampled_path_points.is_empty():
@@ -1873,54 +1190,24 @@ func _create_tilted_basis(side_axis: Vector3, up_axis: Vector3, forward: Vector3
 	return Basis(side_axis, up_axis, forward).orthonormalized()
 
 func _get_sample_basis(index: int) -> Basis:
-	var forward := _get_sample_forward(index, path_orientation == PathOrientation.PATH_PERPENDICULAR)
-	var side_axis := _get_base_wall_side_axis(_get_sample_forward(index, false))
-	var up_axis := Vector3.UP
+	return _create_frame(_get_sample_forward(index, path_orientation == PathOrientation.PATH_PERPENDICULAR), _get_sample_forward(index, false), sampled_path_tilts[index])
 
-	if path_orientation == PathOrientation.PATH_PERPENDICULAR:
-		up_axis = side_axis.cross(forward)
-		if up_axis.length_squared() <= 0.000001:
-			up_axis = Vector3.UP
-		else:
-			up_axis = up_axis.normalized()
-		var tilt := sampled_path_tilts[index] if index < sampled_path_tilts.size() else 0.0
-		return _create_tilted_basis(side_axis, up_axis, forward, tilt)
-
-	return Basis(side_axis, up_axis, forward).orthonormalized()
+func _create_frame(forward: Vector3, planar_forward: Vector3, tilt: float) -> Basis:
+	var side_axis := _get_base_wall_side_axis(planar_forward)
+	if path_orientation == PathOrientation.FIXED_UP:
+		return Basis(side_axis, Vector3.UP, forward).orthonormalized()
+	return _create_tilted_basis(side_axis, side_axis.cross(forward).normalized(), forward, tilt)
 
 func _get_sample_forward(index: int, include_vertical: bool) -> Vector3:
-	var point_count := sampled_path_points.size()
-	if point_count < 2:
-		return Vector3(0, 0, 1)
-
-	if index < sampled_path_forwards.size():
-		var stored_forward := sampled_path_forwards[index]
+	var last := sampled_path_points.size() - 1
+	var previous := index - 1 if index > 0 else (last if is_curve_closed() else 0)
+	var next := index + 1 if index < last else (0 if is_curve_closed() else last)
+	for forward: Vector3 in [sampled_path_forwards[index], sampled_path_points[next] - sampled_path_points[previous]]:
 		if not include_vertical:
-			stored_forward.y = 0.0
-		if stored_forward.length_squared() > 0.000001:
-			return stored_forward.normalized()
-
-	var previous: Vector3
-	var next: Vector3
-	if is_curve_closed():
-		previous = sampled_path_points[(index - 1 + point_count) % point_count]
-		next = sampled_path_points[(index + 1) % point_count]
-	elif index <= 0:
-		previous = sampled_path_points[0]
-		next = sampled_path_points[1]
-	elif index >= point_count - 1:
-		previous = sampled_path_points[point_count - 2]
-		next = sampled_path_points[point_count - 1]
-	else:
-		previous = sampled_path_points[index - 1]
-		next = sampled_path_points[index + 1]
-
-	var forward := next - previous
-	if not include_vertical:
-		forward.y = 0.0
-	if forward.length_squared() <= 0.000001:
-		return Vector3(0, 0, 1)
-	return forward.normalized()
+			forward.y = 0.0
+		if forward.length_squared() > 0.000001:
+			return forward.normalized()
+	return Vector3(0, 0, 1)
 
 func _get_base_wall_side_axis(forward: Vector3) -> Vector3:
 	var side_axis := Vector3.UP.cross(forward)
@@ -1930,25 +1217,12 @@ func _get_base_wall_side_axis(forward: Vector3) -> Vector3:
 
 func _sample_path_basis(offset: float) -> Basis:
 	_ensure_sampled_bases()
-	var point_count := sampled_path_bases.size()
-	if point_count == 0:
+	if sampled_path_bases.is_empty():
 		return Basis()
-	if point_count == 1 or sampled_path_length <= MIN_DIMENSION:
-		return sampled_path_bases[0]
-
-	var sample_offset := _get_normalized_path_offset(offset)
 	if direction_source == DirectionSource.GENERATED_SEGMENT:
-		return _sample_segment_aligned_basis(sample_offset)
-
-	var index := _find_sample_segment_index(sample_offset)
-	if index >= point_count - 1:
-		if not is_curve_closed():
-			return sampled_path_bases[point_count - 1]
-		var segment_length := max(MIN_DIMENSION, sampled_path_length - sampled_path_offsets[index])
-		return _interpolate_basis(sampled_path_bases[index], sampled_path_bases[0], (sample_offset - sampled_path_offsets[index]) / segment_length)
-
-	var segment_length := max(MIN_DIMENSION, sampled_path_offsets[index + 1] - sampled_path_offsets[index])
-	return _interpolate_basis(sampled_path_bases[index], sampled_path_bases[index + 1], (sample_offset - sampled_path_offsets[index]) / segment_length)
+		return _sample_segment_aligned_basis(offset)
+	var at := _locate(offset)
+	return _interpolate_basis(sampled_path_bases[at[0]], sampled_path_bases[at[1]], at[2])
 
 func _interpolate_basis(from_basis: Basis, to_basis: Basis, weight: float) -> Basis:
 	return Basis(
@@ -1957,100 +1231,33 @@ func _interpolate_basis(from_basis: Basis, to_basis: Basis, weight: float) -> Ba
 		from_basis.z.lerp(to_basis.z, weight).normalized()
 	).orthonormalized()
 
-func _sample_segment_aligned_basis(sample_offset: float) -> Basis:
-	var point_count := sampled_path_points.size()
-	var index := _find_sample_segment_index(sample_offset)
-	var next_index: int
-	if index >= point_count - 1:
-		if not is_curve_closed():
-			return sampled_path_bases[point_count - 1]
-		next_index = 0
-	else:
-		next_index = index + 1
-
-	var forward := sampled_path_points[next_index] - sampled_path_points[index]
+func _sample_segment_aligned_basis(offset: float) -> Basis:
+	var at := _locate(offset)
+	var forward := sampled_path_points[at[1]] - sampled_path_points[at[0]]
 	if path_orientation == PathOrientation.FIXED_UP:
 		forward.y = 0.0
 	if forward.length_squared() <= 0.000001:
-		return sampled_path_bases[min(index, point_count - 1)]
-	forward = forward.normalized()
-
-	var planar_forward := forward
-	planar_forward.y = 0.0
-	var side_axis := _get_base_wall_side_axis(planar_forward if planar_forward.length_squared() > 0.000001 else forward)
-	if path_orientation == PathOrientation.PATH_PERPENDICULAR:
-		var up_axis := side_axis.cross(forward)
-		if up_axis.length_squared() <= 0.000001:
-			up_axis = Vector3.UP
-		else:
-			up_axis = up_axis.normalized()
-		return _create_tilted_basis(side_axis, up_axis, forward, _sample_path_tilt(sample_offset))
-
-	return Basis(side_axis, Vector3.UP, forward).orthonormalized()
+		return sampled_path_bases[at[0]]
+	return _create_frame(forward.normalized(), Vector3(forward.x, 0.0, forward.z), lerp_angle(sampled_path_tilts[at[0]], sampled_path_tilts[at[1]], at[2]))
 
 func _get_normalized_path_offset(offset: float) -> float:
 	return fposmod(offset, sampled_path_length) if is_curve_closed() else clamp(offset, 0.0, sampled_path_length)
 
-func _find_sample_segment_index(sample_offset: float) -> int:
-	var point_count := sampled_path_offsets.size()
-	if point_count <= 1:
-		return 0
-
-	var low := 0
-	var high := point_count - 1
-	while low < high:
-		var middle := (low + high + 1) / 2
-		if sampled_path_offsets[middle] <= sample_offset:
-			low = middle
-		else:
-			high = middle - 1
-	if not is_curve_closed():
-		return min(low, point_count - 2)
-	return low
+# Returns the sample before the offset, the one after it, and the blend weight.
+func _locate(offset: float) -> Array:
+	var count := sampled_path_offsets.size()
+	if count < 2 or sampled_path_length <= MIN_DIMENSION:
+		return [0, 0, 0.0]
+	var sample_offset := _get_normalized_path_offset(offset)
+	var last := count - 1 if is_curve_closed() else count - 2
+	var index := clampi(sampled_path_offsets.bsearch(sample_offset, false) - 1, 0, last)
+	var start := sampled_path_offsets[index]
+	var end := sampled_path_offsets[index + 1] if index + 1 < count else sampled_path_length
+	return [index, (index + 1) % count, clampf((sample_offset - start) / maxf(MIN_DIMENSION, end - start), 0.0, 1.0)]
 
 func _sample_path_point(offset: float) -> Vector3:
-	var point_count := sampled_path_points.size()
-	if point_count == 0:
-		return Vector3.ZERO
-	if point_count == 1 or sampled_path_length <= MIN_DIMENSION:
-		return sampled_path_points[0]
-
-	var sample_offset := _get_normalized_path_offset(offset)
-	if not is_curve_closed() and sample_offset >= sampled_path_length - MIN_DIMENSION:
-		return sampled_path_points[point_count - 1]
-
-	var index := _find_sample_segment_index(sample_offset)
-	if index >= point_count - 1:
-		var start_offset := sampled_path_offsets[point_count - 1]
-		var segment_length := max(MIN_DIMENSION, sampled_path_length - start_offset)
-		return sampled_path_points[point_count - 1].lerp(sampled_path_points[0], (sample_offset - start_offset) / segment_length)
-
-	var start_offset := sampled_path_offsets[index]
-	var end_offset := sampled_path_offsets[index + 1]
-	var segment_length := max(MIN_DIMENSION, end_offset - start_offset)
-	return sampled_path_points[index].lerp(sampled_path_points[index + 1], (sample_offset - start_offset) / segment_length)
-
-func _sample_path_tilt(offset: float) -> float:
-	var point_count := sampled_path_tilts.size()
-	if point_count == 0:
-		return 0.0
-	if point_count == 1 or sampled_path_length <= MIN_DIMENSION:
-		return sampled_path_tilts[0]
-
-	var sample_offset := _get_normalized_path_offset(offset)
-	if not is_curve_closed() and sample_offset >= sampled_path_length - MIN_DIMENSION:
-		return sampled_path_tilts[point_count - 1]
-
-	var index := _find_sample_segment_index(sample_offset)
-	if index >= point_count - 1:
-		var start_offset := sampled_path_offsets[point_count - 1]
-		var segment_length := max(MIN_DIMENSION, sampled_path_length - start_offset)
-		return lerp_angle(sampled_path_tilts[point_count - 1], sampled_path_tilts[0], (sample_offset - start_offset) / segment_length)
-
-	var start_offset := sampled_path_offsets[index]
-	var end_offset := sampled_path_offsets[index + 1]
-	var segment_length := max(MIN_DIMENSION, end_offset - start_offset)
-	return lerp_angle(sampled_path_tilts[index], sampled_path_tilts[index + 1], (sample_offset - start_offset) / segment_length)
+	var at := _locate(offset)
+	return sampled_path_points[at[0]].lerp(sampled_path_points[at[1]], at[2])
 
 func _sample_control_tilt_by_baked_offset(offset: float, baked_length: float) -> float:
 	var point_count := curve.get_point_count()
@@ -2078,12 +1285,6 @@ func _sample_control_tilt_by_baked_offset(offset: float, baked_length: float) ->
 		walked += segment_length
 	return curve.get_point_tilt(point_count - 1)
 
-func _sample_baked_forward(offset: float, baked_length: float, cubic: bool) -> Vector3:
-	if baked_length <= MIN_DIMENSION:
-		return Vector3.FORWARD
-	var step: float = clamp(path_sample_spacing * 0.5, 0.001, max(0.001, baked_length * 0.25))
-	return _sample_baked_forward_with_step(offset, baked_length, cubic, step)
-
 func _sample_baked_forward_with_step(offset: float, baked_length: float, cubic: bool, step: float) -> Vector3:
 	var before_offset: float
 	var after_offset: float
@@ -2098,12 +1299,6 @@ func _sample_baked_forward_with_step(offset: float, baked_length: float, cubic: 
 			after_offset = min(baked_length, offset + step)
 	return _get_safe_forward(curve.sample_baked(after_offset, cubic) - curve.sample_baked(before_offset, cubic))
 
-func _sample_follow_curve_forward(offset: float, baked_length: float) -> Vector3:
-	if baked_length <= MIN_DIMENSION:
-		return Vector3.FORWARD
-	var step: float = clamp(baked_length * 0.001, 0.001, min(0.05, max(0.001, baked_length * 0.25)))
-	return _sample_baked_forward_with_step(offset, baked_length, true, step)
-
 func _sample_bezier(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
 	var inverse := 1.0 - t
 	return inverse * inverse * inverse * p0 + 3.0 * inverse * inverse * t * p1 + 3.0 * inverse * t * t * p2 + t * t * t * p3
@@ -2113,10 +1308,6 @@ func _sample_bezier_tangent(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, 
 	var tangent := 3.0 * inverse * inverse * (p1 - p0) + 6.0 * inverse * t * (p2 - p1) + 3.0 * t * t * (p3 - p2)
 	return _get_safe_forward(tangent if tangent.length_squared() > 0.000001 else p3 - p0)
 
-func _sample_quadratic_tangent(from_point: Vector3, control_point: Vector3, to_point: Vector3, t: float) -> Vector3:
-	var tangent := 2.0 * (1.0 - t) * (control_point - from_point) + 2.0 * t * (to_point - control_point)
-	return _get_safe_forward(tangent)
-
 func _sample_centripetal_catmull_rom_tangent(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3, t: float) -> Vector3:
 	var delta := 0.001
 	var from_t := max(0.0, t - delta)
@@ -2125,20 +1316,17 @@ func _sample_centripetal_catmull_rom_tangent(p0: Vector3, p1: Vector3, p2: Vecto
 		return _get_safe_forward(p2 - p1)
 	return _get_safe_forward(_sample_centripetal_catmull_rom(p0, p1, p2, p3, to_t) - _sample_centripetal_catmull_rom(p0, p1, p2, p3, from_t))
 
-func _sample_arc_tangent(normal: Vector3, radial: Vector3, signed_angle: float) -> Vector3:
-	return _get_safe_forward(normal.cross(radial) * sign(signed_angle))
-
 func _sample_arc_line_tangent(start_vector: Vector2, signed_angle: float, entry_y: float, exit_y: float, t: float) -> Vector3:
 	var radial := start_vector.rotated(signed_angle * t)
 	var planar_tangent := Vector2(-radial.y, radial.x) * signed_angle
 	var y_tangent := exit_y - entry_y
 	return _get_safe_forward(Vector3(planar_tangent.x, y_tangent, planar_tangent.y))
 
-func _estimate_bezier_length(p0: Vector3, p1: Vector3, p2: Vector3, p3: Vector3) -> float:
+func _estimate_curve_length(sample: Callable, points: Array, steps: int) -> float:
 	var length := 0.0
-	var previous := p0
-	for step in range(1, 17):
-		var point := _sample_bezier(p0, p1, p2, p3, float(step) / 16.0)
+	var previous: Vector3 = sample.callv(points + [0.0])
+	for step in range(1, steps + 1):
+		var point: Vector3 = sample.callv(points + [float(step) / float(steps)])
 		length += previous.distance_to(point)
 		previous = point
 	return length
@@ -2233,11 +1421,9 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 				return null
 		return _create_swept_meshes([_create_wall_profile(thickness, 0.0, height)])
 
-	var path_offset := _get_normalized_path_offset(offset)
-	var index := _find_sample_segment_index(path_offset)
-	var next_path_offset := sampled_path_offsets[index + 1] if index + 1 < sampled_path_offsets.size() else sampled_path_length
-	var weight := (path_offset - sampled_path_offsets[index]) / (next_path_offset - sampled_path_offsets[index])
-	var center := lerpf(distances[index], distances[index + 1], weight)
+	var at := _locate(offset)
+	var index: int = at[0]
+	var center := lerpf(distances[index], distances[index + 1], at[2])
 	var from := center - post_width / 2.0
 	var to := center + post_width / 2.0
 	if is_curve_closed():
@@ -2254,7 +1440,7 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 		if _is_degenerate_post_span(0):
 			return null
 		var extension := (sampled_path_points[1] - sampled_path_points[0]) * (from / distances[1])
-		var extended := _translate_sweep_section(sections[0], extension)
+		var extended := Transform3D(Basis(), extension) * (sections[0] as PackedVector3Array)
 		_append_post_span(vertices, normals, indices, extended, sections[0], 0.0, 1.0)
 		first_cap = _get_sweep_cut_section(extended, sections[0], 0.0)
 
@@ -2283,19 +1469,13 @@ func _create_post_mesh(offset: float, sections: Array, distances: PackedFloat32A
 		if _is_degenerate_post_span(count - 2):
 			return null
 		var extension := (sampled_path_points[count - 1] - sampled_path_points[count - 2]) * ((to - length) / (length - distances[count - 2]))
-		var extended := _translate_sweep_section(sections[count - 1], extension)
+		var extended := Transform3D(Basis(), extension) * (sections[count - 1] as PackedVector3Array)
 		_append_post_span(vertices, normals, indices, sections[count - 1], extended, 0.0, 1.0)
 		last_cap = _get_sweep_cut_section(sections[count - 1], extended, 1.0)
 
 	_append_post_cap(vertices, normals, indices, first_cap, true)
 	_append_post_cap(vertices, normals, indices, last_cap, false)
 	return _create_mesh_from_arrays(vertices, normals, indices)
-
-func _translate_sweep_section(section: PackedVector3Array, offset: Vector3) -> PackedVector3Array:
-	var translated := PackedVector3Array()
-	for point in section:
-		translated.append(point + offset)
-	return translated
 
 func _append_post_span(vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array, from: PackedVector3Array, to: PackedVector3Array, low: float, high: float) -> void:
 	for index in range(from.size()):
@@ -2436,9 +1616,6 @@ func _create_mesh_from_arrays(vertices: PackedVector3Array, normals: PackedVecto
 	return mesh
 
 func _append_swept_profile(vertices: PackedVector3Array, normals: PackedVector3Array, indices: PackedInt32Array, profile: PackedVector2Array) -> void:
-	if profile.size() < 3:
-		return
-
 	var sections := _build_sweep_sections(profile)
 	var section_count := sections.size()
 	var profile_count := profile.size()
@@ -2449,15 +1626,7 @@ func _append_swept_profile(vertices: PackedVector3Array, normals: PackedVector3A
 		var next_section: PackedVector3Array = sections[next_section_index]
 		for profile_index in range(profile_count):
 			var next_profile_index := (profile_index + 1) % profile_count
-			_add_mesh_quad(
-				vertices,
-				normals,
-				indices,
-				section[profile_index],
-				section[next_profile_index],
-				next_section[next_profile_index],
-				next_section[profile_index]
-			)
+			_add_mesh_quad(vertices, normals, indices, section[profile_index], section[next_profile_index], next_section[next_profile_index], next_section[profile_index])
 
 	if not is_curve_closed():
 		_add_mesh_cap(vertices, normals, indices, sections[0], true)
@@ -2583,6 +1752,3 @@ func _get_merged_rail_intervals() -> Array[Vector2]:
 		merged.y = max(merged.y, interval.y)
 		intervals[intervals.size() - 1] = merged
 	return intervals
-
-func equals(other: Variant) -> bool:
-	return other == self

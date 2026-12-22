@@ -1,20 +1,26 @@
 @tool
 extends Node3D
 
-const _default_length := 3.0
-const _default_height := 0.5
-const _default_thickness := 0.5
-const _default_direction_degrees := 35.0
-
-var _length := _default_length
-var _height := _default_height
-var _thickness := _default_thickness
-var _direction_degrees := _default_direction_degrees
-
-@export var length: float: set = set_length, get = get_length
-@export var height: float: set = set_height, get = get_height
-@export var thickness: float: set = set_thickness, get = get_thickness
-@export var direction_degrees: float: set = set_direction_degrees, get = get_direction_degrees
+@export var length := 3.0:
+	set(value):
+		length = maxf(0.001, value)
+		refresh_shape()
+		update_gizmos()
+@export var height := 0.5:
+	set(value):
+		height = maxf(0.001, value)
+		refresh_shape()
+		update_gizmos()
+@export var thickness := 0.5:
+	set(value):
+		thickness = maxf(0.001, value)
+		refresh_shape()
+		update_gizmos()
+@export var direction_degrees := 35.0:
+	set(value):
+		direction_degrees = value
+		refresh_shape()
+		update_gizmos()
 
 var shape_box: CSGBox3D = null
 var gizmos = null
@@ -24,53 +30,6 @@ func get_proto_gizmo_provider() -> Variant:
 
 func get_proto_gizmo_selection_nodes() -> Array:
 	return [shape_box]
-
-func _property_can_revert(property: StringName) -> bool:
-	return property in [&"length", &"height", &"thickness", &"direction_degrees"]
-
-func _property_get_revert(property: StringName) -> Variant:
-	match property:
-		&"length":
-			return _default_length
-		&"height":
-			return _default_height
-		&"thickness":
-			return _default_thickness
-		&"direction_degrees":
-			return _default_direction_degrees
-	return null
-
-func get_length() -> float:
-	return _length
-
-func get_height() -> float:
-	return _height
-
-func get_thickness() -> float:
-	return _thickness
-
-func get_direction_degrees() -> float:
-	return _direction_degrees
-
-func set_length(value: float) -> void:
-	_length = max(0.001, value)
-	refresh_shape()
-	update_gizmos()
-
-func set_height(value: float) -> void:
-	_height = max(0.001, value)
-	refresh_shape()
-	update_gizmos()
-
-func set_thickness(value: float) -> void:
-	_thickness = max(0.001, value)
-	refresh_shape()
-	update_gizmos()
-
-func set_direction_degrees(value: float) -> void:
-	_direction_degrees = value
-	refresh_shape()
-	update_gizmos()
 
 func get_direction_axis() -> Vector3:
 	var angle := deg_to_rad(direction_degrees)
