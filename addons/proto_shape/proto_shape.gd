@@ -32,9 +32,7 @@ func _reset_snapping() -> void:
 		gizmo_plugin.snapping = false
 
 func _handles(object: Object) -> bool:
-	if object is Node3D:
-		return gizmo_plugin.handles_node(object)
-	return false
+	return object is Node3D and gizmo_plugin._has_gizmo(object)
 
 func _forward_3d_gui_input(camera: Camera3D, event: InputEvent) -> int:
 	if gizmo_plugin.handle_3d_gui_input(camera, event):

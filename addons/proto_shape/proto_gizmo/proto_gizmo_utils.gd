@@ -1,5 +1,4 @@
 const ARROW_RADIAL_SEGMENTS := 12
-const ARROW_PICK_DISTANCE_PIXELS := 14.0
 const ARROW_PICK_EDGE_TOLERANCE_PIXELS := 1.5
 const MIN_ARROW_LENGTH := 0.001
 const MIN_TRANSFORM_DETERMINANT := 0.000000001
@@ -31,23 +30,17 @@ func add_arrow_mesh(
 	var shaft_length: float = dimensions["shaft_length"]
 
 	if shaft_length > MIN_ARROW_LENGTH:
-		var shaft_mesh := CylinderMesh.new()
-		shaft_mesh.top_radius = shaft_radius
-		shaft_mesh.bottom_radius = shaft_radius
-		shaft_mesh.height = shaft_length
-		shaft_mesh.radial_segments = ARROW_RADIAL_SEGMENTS
-		shaft_mesh.rings = 1
-		var shaft_transform := _create_y_axis_transform(from_position + forward * shaft_length * 0.5, forward)
-		gizmo.add_mesh(shaft_mesh, material, shaft_transform)
+		_add_cylinder(gizmo, material, from_position, forward, shaft_length, shaft_radius, shaft_radius)
+	_add_cylinder(gizmo, material, from_position + forward * shaft_length, forward, head_length, head_radius, 0.0)
 
-	var head_mesh := CylinderMesh.new()
-	head_mesh.top_radius = 0.0
-	head_mesh.bottom_radius = head_radius
-	head_mesh.height = head_length
-	head_mesh.radial_segments = ARROW_RADIAL_SEGMENTS
-	head_mesh.rings = 1
-	var head_transform := _create_y_axis_transform(from_position + forward * (shaft_length + head_length * 0.5), forward)
-	gizmo.add_mesh(head_mesh, material, head_transform)
+func _add_cylinder(gizmo: EditorNode3DGizmo, material: Material, base: Vector3, forward: Vector3, height: float, bottom_radius: float, top_radius: float) -> void:
+	var mesh := CylinderMesh.new()
+	mesh.top_radius = top_radius
+	mesh.bottom_radius = bottom_radius
+	mesh.height = height
+	mesh.radial_segments = ARROW_RADIAL_SEGMENTS
+	mesh.rings = 1
+	gizmo.add_mesh(mesh, material, _create_y_axis_transform(base + forward * height * 0.5, forward))
 
 func get_arrow_dimensions(length: float, radius_scale: float = 1.0) -> Dictionary:
 	var shaft_radius: float = clamp(length * 0.025, 0.015, 0.04) * radius_scale
@@ -60,47 +53,6 @@ func get_arrow_dimensions(length: float, radius_scale: float = 1.0) -> Dictionar
 		"head_length": head_length,
 		"shaft_length": max(0.0, length - head_length),
 	}
-
-func get_closest_screen_segment_id(
-	camera: Camera3D,
-	screen_pos: Vector2,
-	node: Node3D,
-	segments: Array,
-	max_distance_pixels: float = ARROW_PICK_DISTANCE_PIXELS) -> int:
-
-	var closest_id := -1
-	var closest_distance := max_distance_pixels
-	for segment in segments:
-		if not (segment is Dictionary):
-			continue
-		if not segment.has("id") or not segment.has("from") or not segment.has("to"):
-			continue
-
-		var distance := get_screen_segment_distance(camera, screen_pos, node, segment["from"], segment["to"])
-		if distance <= closest_distance:
-			closest_id = segment["id"]
-			closest_distance = distance
-
-	return closest_id
-
-func get_screen_segment_distance(
-	camera: Camera3D,
-	screen_pos: Vector2,
-	node: Node3D,
-	from_position: Vector3,
-	to_position: Vector3) -> float:
-
-	if camera == null or node == null:
-		return INF
-
-	var from_global: Vector3 = node.global_transform * from_position
-	var to_global: Vector3 = node.global_transform * to_position
-	if camera.is_position_behind(from_global) and camera.is_position_behind(to_global):
-		return INF
-
-	var from_screen := camera.unproject_position(from_global)
-	var to_screen := camera.unproject_position(to_global)
-	return get_screen_segment_distance_2d(screen_pos, from_screen, to_screen)
 
 func get_screen_arrow_signed_distance(
 	camera: Camera3D,
@@ -172,15 +124,6 @@ func get_screen_tapered_segment_signed_distance(
 	var radius := lerp(from_radius, to_radius, t)
 	return point.distance_to(from_point + segment * t) - radius
 
-func get_screen_segment_distance_2d(point: Vector2, from_point: Vector2, to_point: Vector2) -> float:
-	var segment := to_point - from_point
-	var length_squared := segment.length_squared()
-	if length_squared <= 0.000001:
-		return point.distance_to(from_point)
-
-	var t: float = clamp((point - from_point).dot(segment) / length_squared, 0.0, 1.0)
-	return point.distance_to(from_point + segment * t)
-
 func _get_projected_radius_pixels(
 	camera: Camera3D,
 	center_global: Vector3,
@@ -234,15 +177,9 @@ func get_handle_offset(
 		return null
 	global_offset_axis = global_offset_axis.normalized()
 
-	var ray_origin := camera.project_ray_origin(screen_pos)
-	var ray_direction := camera.project_ray_normal(screen_pos)
-	if not ray_origin.is_finite() or not _is_valid_direction(ray_direction):
-		return null
-	ray_direction = ray_direction.normalized()
-
-	var view_direction := global_gizmo_position - ray_origin
+	var view_direction := global_gizmo_position - camera.project_ray_origin(screen_pos)
 	if camera.projection == Camera3D.PROJECTION_ORTHOGONAL:
-		view_direction = ray_direction
+		view_direction = camera.project_ray_normal(screen_pos)
 	var plane_normal := view_direction - global_offset_axis * view_direction.dot(global_offset_axis)
 	return _intersect_local(camera, node, screen_pos, global_gizmo_position, plane_normal)
 
@@ -273,13 +210,7 @@ func _can_project(camera: Camera3D, node: Node3D, screen_pos: Vector2, local_pos
 	)
 
 func _is_valid_transform(transform: Transform3D) -> bool:
-	return (
-		transform.origin.is_finite()
-		and transform.basis.x.is_finite()
-		and transform.basis.y.is_finite()
-		and transform.basis.z.is_finite()
-		and abs(transform.basis.determinant()) > MIN_TRANSFORM_DETERMINANT
-	)
+	return transform.is_finite() and abs(transform.basis.determinant()) > MIN_TRANSFORM_DETERMINANT
 
 func _is_valid_direction(direction: Vector3) -> bool:
 	return direction.is_finite() and direction.length_squared() > MIN_PLANE_NORMAL_LENGTH_SQUARED

@@ -65,25 +65,12 @@ func _init() -> void:
 func _has_gizmo(node: Node3D) -> bool:
 	return _get_gizmo_provider(node) != null or _get_gizmo_wrapper(node) != null
 
-func handles_node(node: Node3D) -> bool:
-	return _has_gizmo(node)
-
 func _get_gizmo_name() -> String:
 	return "ProtoGizmo"
 
 func _redraw(gizmo: EditorNode3DGizmo) -> void:
-	var node := gizmo.get_node_3d()
-	var provider = _get_gizmo_provider(node)
-	if provider != null:
-		provider.redraw_gizmos(gizmo, self)
-		_add_selection_meshes(gizmo, node, provider)
-		return
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		wrapper.redraw_gizmos_for_child(gizmo, self)
-		_add_selection_meshes(gizmo, node, null)
-		return
+	_forward_to_provider(gizmo, &"redraw_gizmos", &"redraw_gizmos_for_child")
+	_add_selection_meshes(gizmo, gizmo.get_node_3d())
 
 func _set_handle(
 	gizmo: EditorNode3DGizmo,
@@ -91,16 +78,7 @@ func _set_handle(
 	secondary: bool,
 	camera: Camera3D,
 	screen_pos: Vector2) -> void:
-	var node := gizmo.get_node_3d()
-	var provider = _get_gizmo_provider(node)
-	if provider != null:
-		provider.set_handle(gizmo, self, handle_id, secondary, camera, screen_pos)
-		return
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		wrapper.set_handle_for_child(gizmo, self, handle_id, secondary, camera, screen_pos)
-		return
+	_forward_to_provider(gizmo, &"set_handle", &"set_handle_for_child", [handle_id, secondary, camera, screen_pos])
 
 func _commit_handle(
 	gizmo: EditorNode3DGizmo,
@@ -108,17 +86,23 @@ func _commit_handle(
 	secondary: bool,
 	restore: Variant,
 	cancel: bool) -> void:
-	var node := gizmo.get_node_3d()
-	var provider = _get_gizmo_provider(node)
-	if provider != null:
-		if provider.has_method("commit_handle"):
-			provider.commit_handle(gizmo, self, handle_id, secondary, restore, cancel)
-		return
+	_forward_to_provider(gizmo, &"commit_handle", &"commit_handle_for_child", [handle_id, secondary, restore, cancel])
 
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		wrapper.commit_handle_for_child(gizmo, self, handle_id, secondary, restore, cancel)
-		return
+func _forward_to_provider(gizmo: EditorNode3DGizmo, method: StringName, wrapper_method: StringName, args: Array = []) -> void:
+	var node := gizmo.get_node_3d()
+	var provider: Variant = _get_gizmo_provider(node)
+	if provider == null:
+		provider = _get_gizmo_wrapper(node)
+		method = wrapper_method
+	if provider != null and provider.has_method(method):
+		provider.callv(method, [gizmo, self] + args)
+
+## Calls the provider, or a wrapped child that handles its own arrows.
+func _call_arrow_method(node: Node3D, method: StringName, args: Array) -> Variant:
+	for target: Variant in [_get_gizmo_provider(node), node if _get_gizmo_wrapper(node) != null else null]:
+		if target != null and target.has_method(method):
+			return target.callv(method, args)
+	return null
 
 func handle_3d_gui_input(camera: Camera3D, event: InputEvent) -> bool:
 	if not is_instance_valid(drag_node):
@@ -189,18 +173,12 @@ func _get_hovered_arrow(camera: Camera3D, screen_pos: Vector2) -> Dictionary:
 	var closest_id := -1
 	var closest_distance := INF
 	for node in _get_selected_gizmo_nodes():
-		var segments := _get_arrow_drag_segments(node)
-		for segment in segments:
-			if not (segment is Dictionary):
-				continue
-			if not segment.has("id") or not segment.has("from") or not segment.has("to"):
+		var segments: Variant = _call_arrow_method(node, &"get_arrow_drag_segments", [self])
+		for segment: Variant in segments if segments is Array else []:
+			if not (segment is Dictionary and segment.has_all(["id", "from", "to"])):
 				continue
 
-			var radius_scale := 1.0
-			if segment.has("radius_scale"):
-				radius_scale = float(segment["radius_scale"])
-
-			var distance := gizmo_utils.get_screen_arrow_signed_distance(camera, screen_pos, node, segment["from"], segment["to"], radius_scale)
+			var distance := gizmo_utils.get_screen_arrow_signed_distance(camera, screen_pos, node, segment["from"], segment["to"], segment.get("radius_scale", 1.0))
 			if distance <= ProtoGizmoUtils.ARROW_PICK_EDGE_TOLERANCE_PIXELS and distance < closest_distance:
 				closest_node = node
 				closest_id = segment["id"]
@@ -208,26 +186,20 @@ func _get_hovered_arrow(camera: Camera3D, screen_pos: Vector2) -> Dictionary:
 
 	return {"node": closest_node, "id": closest_id}
 
+func _get_selected_nodes() -> Array:
+	if not Engine.has_singleton("EditorInterface"):
+		return []
+	return Engine.get_singleton("EditorInterface").get_selection().get_selected_nodes()
+
 func _get_selected_gizmo_nodes() -> Array[Node3D]:
 	var nodes: Array[Node3D] = []
-	if not Engine.has_singleton("EditorInterface"):
-		return nodes
-
-	var editor_interface: Variant = Engine.get_singleton("EditorInterface")
-	if editor_interface == null:
-		return nodes
-
-	var selection: Variant = editor_interface.get_selection()
-	if selection == null:
-		return nodes
-
-	for node in selection.get_selected_nodes():
-		if node is Node3D and handles_node(node):
+	for node: Node in _get_selected_nodes():
+		if node is Node3D and _has_gizmo(node):
 			nodes.push_back(node)
 	return nodes
 
 func _begin_arrow_drag(node: Node3D, arrow_id: int, camera: Camera3D, screen_pos: Vector2) -> bool:
-	if not _call_begin_arrow_drag(node, arrow_id, camera, screen_pos):
+	if _call_arrow_method(node, &"begin_arrow_drag", [self, arrow_id, camera, screen_pos]) != true:
 		return false
 	drag_node = node
 	drag_arrow_id = arrow_id
@@ -235,60 +207,15 @@ func _begin_arrow_drag(node: Node3D, arrow_id: int, camera: Camera3D, screen_pos
 	return true
 
 func _set_arrow_drag(camera: Camera3D, screen_pos: Vector2) -> void:
-	_call_set_arrow_drag(drag_node, drag_arrow_id, camera, screen_pos)
+	_call_arrow_method(drag_node, &"set_arrow_drag", [self, drag_arrow_id, camera, screen_pos])
 
 func _commit_arrow_drag(cancel: bool) -> void:
 	var node := drag_node
 	var arrow_id := drag_arrow_id
 	drag_node = null
 	drag_arrow_id = -1
-	_call_commit_arrow_drag(node, arrow_id, cancel)
+	_call_arrow_method(node, &"commit_arrow_drag", [self, arrow_id, cancel])
 	_update_node_gizmos(node)
-
-func _get_arrow_drag_segments(node: Node3D) -> Array:
-	var provider = _get_gizmo_provider(node)
-	if provider != null and provider.has_method("get_arrow_drag_segments"):
-		var provider_segments: Variant = provider.get_arrow_drag_segments(self)
-		if provider_segments is Array:
-			return provider_segments
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		var wrapper_segments: Variant = wrapper.get_arrow_drag_segments_for_child(node, self)
-		if wrapper_segments is Array:
-			return wrapper_segments
-	return []
-
-func _call_begin_arrow_drag(node: Node3D, arrow_id: int, camera: Camera3D, screen_pos: Vector2) -> bool:
-	var provider = _get_gizmo_provider(node)
-	if provider != null and provider.has_method("begin_arrow_drag"):
-		var result: Variant = provider.begin_arrow_drag(self, arrow_id, camera, screen_pos)
-		return result is bool and result
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		return wrapper.begin_arrow_drag_for_child(node, self, arrow_id, camera, screen_pos)
-	return false
-
-func _call_set_arrow_drag(node: Node3D, arrow_id: int, camera: Camera3D, screen_pos: Vector2) -> void:
-	var provider = _get_gizmo_provider(node)
-	if provider != null and provider.has_method("set_arrow_drag"):
-		provider.set_arrow_drag(self, arrow_id, camera, screen_pos)
-		return
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		wrapper.set_arrow_drag_for_child(node, self, arrow_id, camera, screen_pos)
-
-func _call_commit_arrow_drag(node: Node3D, arrow_id: int, cancel: bool) -> void:
-	var provider = _get_gizmo_provider(node)
-	if provider != null and provider.has_method("commit_arrow_drag"):
-		provider.commit_arrow_drag(self, arrow_id, cancel)
-		return
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		wrapper.commit_arrow_drag_for_child(node, self, arrow_id, cancel)
 
 func _update_node_gizmos(node: Node3D) -> void:
 	if node != null and is_instance_valid(node):
@@ -304,58 +231,25 @@ func get_handle_arrow_material(gizmo: EditorNode3DGizmo, handle_id: int, seconda
 
 func is_proto_handle_highlighted(gizmo: EditorNode3DGizmo, handle_id: int, secondary: bool = false) -> bool:
 	var node := gizmo.get_node_3d()
-	if is_arrow_handle_active(node, handle_id):
-		return true
-
-	var provider = _get_gizmo_provider(node)
-	if provider != null and provider.has_method("is_handle_highlighted"):
-		return provider.is_handle_highlighted(gizmo, self, handle_id, secondary)
-
-	var wrapper := _get_gizmo_wrapper(node)
-	if wrapper != null:
-		return wrapper.is_handle_highlighted_for_child(gizmo, self, handle_id, secondary)
-	return false
+	return is_arrow_handle_active(node, handle_id) or _call_arrow_method(node, &"is_handle_highlighted", [gizmo, self, handle_id, secondary]) == true
 
 func should_draw_mesh_guides(gizmo: EditorNode3DGizmo) -> bool:
-	var node := gizmo.get_node_3d()
-	if node == null:
-		return false
-	if not Engine.has_singleton("EditorInterface"):
-		return true
-
-	var editor_interface: Variant = Engine.get_singleton("EditorInterface")
-	if editor_interface == null:
-		return true
-
-	var selection: Variant = editor_interface.get_selection()
-	if selection == null:
-		return true
-	return selection.get_selected_nodes().has(node)
+	return _get_selected_nodes().has(gizmo.get_node_3d())
 
 func _get_gizmo_provider(node: Node3D) -> Variant:
 	if not is_instance_valid(node) or not node.has_method("get_proto_gizmo_provider"):
 		return null
 
 	var provider: Variant = node.get_proto_gizmo_provider()
-	if _is_gizmo_provider(provider):
+	if provider is Object and provider.has_method("redraw_gizmos") and provider.has_method("set_handle"):
 		return provider
 	return null
 
-func _is_gizmo_provider(provider: Variant) -> bool:
-	if provider == null or not (provider is Object):
-		return false
-	return provider.has_method("redraw_gizmos") and provider.has_method("set_handle")
-
 func _get_gizmo_wrapper(node: Node3D) -> ProtoGizmoWrapper:
-	if not is_instance_valid(node):
-		return null
-	if node.get_parent() is ProtoGizmoWrapper:
-		return node.get_parent()
-	return null
+	return node.get_parent() as ProtoGizmoWrapper if is_instance_valid(node) else null
 
-func _add_selection_meshes(gizmo: EditorNode3DGizmo, node: Node3D, provider: Variant) -> void:
-	var selection_nodes := _get_selection_nodes(node, provider)
-	for selection_node in selection_nodes:
+func _add_selection_meshes(gizmo: EditorNode3DGizmo, node: Node3D) -> void:
+	for selection_node: Variant in _get_selection_nodes(node):
 		if selection_node == null or not (selection_node is Node3D):
 			continue
 
@@ -379,17 +273,12 @@ func _add_selection_meshes(gizmo: EditorNode3DGizmo, node: Node3D, provider: Var
 			if outline_mesh != null:
 				gizmo.add_mesh(outline_mesh, get_material("selected", gizmo))
 
-func _get_selection_nodes(node: Node3D, provider: Variant) -> Array:
-	if provider != null and provider.has_method("get_proto_gizmo_selection_nodes"):
-		var provider_selection_nodes: Variant = provider.get_proto_gizmo_selection_nodes()
-		if provider_selection_nodes is Array:
-			return provider_selection_nodes
-
-	if node.has_method("get_proto_gizmo_selection_nodes"):
-		var node_selection_nodes: Variant = node.get_proto_gizmo_selection_nodes()
-		if node_selection_nodes is Array:
-			return node_selection_nodes
-
+func _get_selection_nodes(node: Node3D) -> Array:
+	for source: Variant in [_get_gizmo_provider(node), node]:
+		if source != null and source.has_method("get_proto_gizmo_selection_nodes"):
+			var nodes: Variant = source.get_proto_gizmo_selection_nodes()
+			if nodes is Array:
+				return nodes
 	return []
 
 func _get_selection_mesh_data(selection_node: Node3D) -> Dictionary:
