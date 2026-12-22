@@ -1,6 +1,7 @@
 # Allow only the proto_shape addons folder
 *
 !AGENTS.md
+!CLAUDE.md
 !addons/
 !addons/proto_shape/
 !addons/proto_shape/**
