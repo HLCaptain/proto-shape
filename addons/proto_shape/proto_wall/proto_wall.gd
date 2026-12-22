@@ -853,7 +853,7 @@ func _append_vertical_spike_corner_sample(index: int) -> void:
 
 func _get_safe_forward(direction: Vector3) -> Vector3:
 	if direction.length_squared() <= 0.000001:
-		return Vector3.FORWARD
+		return Vector3.ZERO
 	return direction.normalized()
 
 func _point_at_planar_corner_distance(corner_point: Vector3, segment_point: Vector3, planar_distance: float) -> Vector3:

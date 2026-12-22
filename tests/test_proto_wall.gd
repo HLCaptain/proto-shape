@@ -49,6 +49,7 @@ func _run() -> void:
 	await _test_reversible_rail_values()
 	await _test_rail_save_reload()
 	await _test_lower_rail_gizmo()
+	_test_solid_volumes()
 
 	if failures == 0:
 		print("PASS: wall state")
@@ -336,6 +337,31 @@ func _test_bake_interval_spacing() -> void:
 
 	wall.queue_free()
 	await process_frame
+
+func _test_solid_volumes() -> void:
+	var straight := [Vector3.ZERO, Vector3(4, 0, 0)]
+	for mode in ProtoWall.PathInterpolation.values():
+		_check_solid_volume(straight + [Vector3(4, 0, 0)], {"path_interpolation": mode})
+
+# A mitered centered wall has exactly the volume of its unbent path.
+func _check_solid_volume(points: Array, settings: Dictionary, closed: bool = false) -> void:
+	var wall: Variant = ProtoWall.new()
+	wall.curve = Curve3D.new()
+	var expected := 0.0
+	for index in range(points.size()):
+		wall.curve.add_point(points[index])
+		if index > 0 or closed:
+			expected += points[index].distance_to(points[index - 1]) * wall.thickness * wall.height
+	wall.curve.closed = closed
+	for property: String in settings:
+		wall.set(property, settings[property])
+	root.add_child(wall)
+	var faces: PackedVector3Array = wall.generated_shapes[0].mesh.get_faces()
+	var volume := 0.0
+	for index in range(0, faces.size(), 3):
+		volume -= faces[index].dot(faces[index + 1].cross(faces[index + 2])) / 6.0
+	_check(absf(volume - expected) < 0.001, "Wall volume is %f instead of %f for %s with %s" % [volume, expected, points, settings])
+	wall.queue_free()
 
 func _make_corner_wall(wall_thickness: float) -> Variant:
 	var curve := Curve3D.new()
