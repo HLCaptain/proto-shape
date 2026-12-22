@@ -542,7 +542,7 @@ func _rebuild_sampled_path() -> void:
 
 	_remove_closed_duplicate_sample()
 	_simplify_sampled_path()
-	if direction_source == DirectionSource.GENERATED_SEGMENT or path_interpolation == PathInterpolation.LINEAR:
+	if direction_source == DirectionSource.GENERATED_SEGMENT or _is_control_polyline():
 		_rebuild_sampled_forwards_from_segments()
 	_rebuild_sample_offsets()
 	sampled_path_dirty = false
@@ -641,27 +641,17 @@ func _append_adaptive_bezier_samples(
 	var tilt_ratio := to_t
 	_append_sample(to_point, lerp_angle(from_tilt, to_tilt, tilt_ratio), to_t >= 1.0 - 0.000001, _sample_bezier_tangent(p0, p1, p2, p3, to_t))
 
-func _build_control_polyline_sampled_path() -> void:
-	var point_count := curve.get_point_count()
-	_append_sample(curve.get_point_position(0), curve.get_point_tilt(0), true, _get_control_point_forward(0))
-	var segment_count := point_count if is_curve_closed() else point_count - 1
-	for index in range(segment_count):
-		var next_index := (index + 1) % point_count
-		_append_sample(curve.get_point_position(next_index), curve.get_point_tilt(next_index), true, _get_control_point_forward(next_index))
+func _is_control_polyline() -> bool:
+	return path_interpolation == PathInterpolation.LINEAR or _uses_corner_settings() and (corner_rounding <= 0.0 or curve.get_point_count() < 3)
 
 func _build_linear_sampled_path() -> void:
-	var point_count := curve.get_point_count()
-	if point_count < 2:
-		return
-	var sample_count := point_count if is_curve_closed() else point_count
-	for index in range(sample_count):
-		var keep := not is_curve_closed() and (index == 0 or index == point_count - 1)
-		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), keep)
+	for index in range(curve.get_point_count()):
+		_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), true)
 
 func _build_corner_sampled_path(corner_appender: Callable) -> void:
 	var point_count := curve.get_point_count()
-	if point_count < 3 or corner_rounding <= 0.0:
-		_build_control_polyline_sampled_path()
+	if _is_control_polyline():
+		_build_linear_sampled_path()
 		return
 	if not is_curve_closed():
 		_append_sample(curve.get_point_position(0), curve.get_point_tilt(0), true, _get_control_segment_forward(0, 1))
@@ -672,7 +662,7 @@ func _build_corner_sampled_path(corner_appender: Callable) -> void:
 	# A closed path starts after its first corner and returns to it at the end.
 	var first_corner := _get_corner_data(0)
 	if first_corner["vertical_spike"]:
-		_append_vertical_spike_corner_sample(0)
+		_append_vertical_spike_corner_sample(first_corner)
 	else:
 		_append_sample(first_corner["exit_point"], first_corner["exit_tilt"], true, first_corner["outgoing_forward"])
 	for index in range(1, point_count):
@@ -683,7 +673,7 @@ func _build_corner_sampled_path(corner_appender: Callable) -> void:
 func _append_corner(index: int, corner_appender: Callable) -> void:
 	var corner := _get_corner_data(index)
 	if corner["vertical_spike"]:
-		_append_vertical_spike_corner_sample(index)
+		_append_vertical_spike_corner_sample(corner)
 		return
 	_append_sample(corner["entry_point"], corner["entry_tilt"], true, corner["incoming_forward"])
 	corner_appender.call(corner)
@@ -813,25 +803,11 @@ func _get_limited_corner_cut(index: int, neighbor_index: int, segment_length: fl
 		return desired_cut
 	return desired_cut / max(MIN_DIMENSION, total_desired_cut) * available_length
 
-func _get_control_point_forward(index: int) -> Vector3:
-	var point_count := curve.get_point_count()
-	if point_count < 2:
-		return Vector3.FORWARD
-	if is_curve_closed():
-		var previous := curve.get_point_position(posmod(index - 1, point_count))
-		var next := curve.get_point_position(posmod(index + 1, point_count))
-		return _get_safe_forward(next - previous)
-	if index <= 0:
-		return _get_control_segment_forward(0, 1)
-	if index >= point_count - 1:
-		return _get_control_segment_forward(point_count - 2, point_count - 1)
-	return _get_safe_forward(curve.get_point_position(index + 1) - curve.get_point_position(index - 1))
-
 func _get_control_segment_forward(from_index: int, to_index: int) -> Vector3:
 	return _get_safe_forward(curve.get_point_position(to_index) - curve.get_point_position(from_index))
 
-func _append_vertical_spike_corner_sample(index: int) -> void:
-	_append_sample(curve.get_point_position(index), curve.get_point_tilt(index), true, _get_control_point_forward(index))
+func _append_vertical_spike_corner_sample(corner: Dictionary) -> void:
+	_append_sample(corner["point"], corner["point_tilt"], true, _blend_forwards(corner["incoming_forward"], corner["outgoing_forward"], 0.5))
 
 func _get_safe_forward(direction: Vector3) -> Vector3:
 	if direction.length_squared() <= 0.000001:
@@ -1629,7 +1605,7 @@ func _build_sweep_sections(profile: PackedVector2Array) -> Array:
 	return sections
 
 func _get_sweep_section_side_scale(index: int) -> float:
-	if path_interpolation != PathInterpolation.LINEAR or sampled_path_points.size() < 3:
+	if not _is_control_polyline() or sampled_path_points.size() < 3:
 		return 1.0
 	if not is_curve_closed() and (index <= 0 or index >= sampled_path_points.size() - 1):
 		return 1.0
