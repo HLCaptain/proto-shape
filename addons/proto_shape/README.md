@@ -33,7 +33,7 @@ Rail posts fit the same generated surface across their full width, so their caps
 
 See [ProtoGizmo examples](proto_gizmo/examples/README.md) for custom shapes using provider-based gizmos, dynamic handle axes, and wrapper signals.
 
-See [Shape Development Guide](SHAPE_DEVELOPMENT.md) for the shared implementation pattern and documentation requirements for new shapes.
+See [Shape Development Guide](SHAPE_DEVELOPMENT.md) for how to add a new shape.
 
 ### Undo/Redo support
 
@@ -46,6 +46,12 @@ See [Shape Development Guide](SHAPE_DEVELOPMENT.md) for the shared implementatio
 The gizmo is an `EditorNode3DGizmoPlugin` and is visible when a node with a gizmo provider or a child of `ProtoGizmoWrapper` is selected. Selection highlights the mesh with a transparent blue color and shows handles and solid arrows, which you can drag to adjust the shape.
 
 https://github.com/HLCaptain/proto-shape/assets/22623259/1db3f18d-4d90-400f-9d33-7b03d44f62c7
+
+## Upgrading to 1.2.0
+
+- Delete the old `addons/proto_shape` folder before you install 1.2.0. Files moved, and the old copies would stay in your project.
+- A `ProtoRamp` saved with a `height` or `depth` of zero or less now loads at the minimum size. Godot prints a warning with the node name and the old value. Give such ramps a positive size in 1.1.6 first, and rotate them or change their anchor instead.
+- Custom gizmos under a `ProtoGizmoWrapper` need the [new signal arguments](proto_gizmo_wrapper/README.md#upgrading-to-120).
 
 ## Playable example
 

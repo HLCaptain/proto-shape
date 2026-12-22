@@ -12,6 +12,8 @@ ProtoShape 1.2.0 requires Godot 4.7 or later and is validated with Godot 4.7.2.
 
 Install ProtoShape from the Asset Store inside Godot or download the latest package from the [releases page](https://github.com/HLCaptain/proto-shape/releases/latest).
 
+To upgrade from 1.1, first read the [upgrade notes](addons/proto_shape/README.md#upgrading-to-120).
+
 Open the project once and wait for Godot's initial asset import to finish. Then enable the plugin from `Project` -> `Project Settings` -> `Plugins` -> `ProtoShape`.
 
 ## Usage

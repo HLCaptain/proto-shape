@@ -19,7 +19,7 @@ ProtoShape 1.2.0 expands the addon from `ProtoRamp` into a broader Godot 4.7 blo
 - Derives effective rail values that fit the current height/count and merges touching vertical intervals before generating sweep geometry.
 - Starts the lower-rail gizmo at its effective rendered height while retaining the raw authored value for cancel and undo. The handle is hidden when only one rail is generated.
 - Keeps the thickness drag reference frame fixed during an edit, so resampling a corner cannot feed back into a stationary pointer. The next drag uses the updated frame.
-- Fits rail posts to slopes and corners using the rail's sweep geometry, with full-width open ends, closed-seam wrapping, and preserved authored placement settings. Vertical Fixed Up spans retain a box fallback.
+- Fits rail posts to slopes and corners using the rail's sweep geometry, with full-width open ends, closed-seam wrapping, and preserved authored placement settings. Posts at vertical steps and very tight bends use a plain box.
 
 ## Gizmos
 
@@ -55,6 +55,8 @@ ProtoShape 1.2.0 expands the addon from `ProtoRamp` into a broader Godot 4.7 blo
 ## Upgrade notes
 
 - ProtoShape 1.2.0 requires Godot 4.7 or later and is validated with Godot 4.7.2.
+- Delete the old `addons/proto_shape` folder before you install 1.2.0. Files moved, and the old copies would stay in your project.
+- A `ProtoRamp` saved with a `height` or `depth` of zero or less now loads at the minimum size. Godot prints a warning with the node name and the old value. Give such ramps a positive size in 1.1.6 first, and rotate them or change their anchor instead.
 - Custom gizmo providers must handle nullable projection results and return success from `begin_arrow_drag()`.
 - Wrapped children must use the corrected callback argument order described above.
 - No compatibility bridge is provided for older wrapper callback signatures or the pre-release arrow-provider contract.
