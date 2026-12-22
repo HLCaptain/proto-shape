@@ -129,7 +129,7 @@ const MAX_VERTICAL_SPIKE_AGGRESSIVENESS := 4.0
 @export var side: WallSide = WallSide.CENTER:
 	set(value):
 		side = clampi(value, WallSide.CENTER, WallSide.RIGHT)
-		_changed(side_changed)
+		_changed(side_changed, true)
 ## Controls whether generated sections pitch with the sampled 3D path tangent or
 ## keep their height upright against [constant Vector3.UP].
 @export var path_orientation: PathOrientation = PathOrientation.PATH_PERPENDICULAR:
@@ -780,11 +780,21 @@ func _is_vertical_spike_corner(index: int) -> bool:
 
 func _get_desired_corner_cut(index: int) -> float:
 	var point_count := curve.get_point_count()
-	var previous_index := (index - 1 + point_count) % point_count
-	var next_index := (index + 1) % point_count
-	var previous_length := curve.get_point_position(previous_index).distance_to(curve.get_point_position(index))
-	var next_length := curve.get_point_position(index).distance_to(curve.get_point_position(next_index))
-	return max(0.0, min(previous_length, next_length) * corner_rounding)
+	var incoming := curve.get_point_position(index) - curve.get_point_position(posmod(index - 1, point_count))
+	var outgoing := curve.get_point_position((index + 1) % point_count) - curve.get_point_position(index)
+	var shortest := minf(incoming.length(), outgoing.length())
+	var clear_cut := _get_clear_corner_cut(incoming, outgoing)
+	return maxf(shortest * corner_rounding, clear_cut if clear_cut <= shortest * MAX_CORNER_SEGMENT_SHARE else 0.0)
+
+# Returns the cut whose arc clears the wall's inner edge, which otherwise runs
+# backwards. The arc radius is a fifth larger than the wall's reach into the turn.
+func _get_clear_corner_cut(incoming: Vector3, outgoing: Vector3) -> float:
+	var turn := Vector2(incoming.x, incoming.z).angle_to(Vector2(outgoing.x, outgoing.z))
+	var reach := thickness / 2.0
+	if side != WallSide.CENTER:
+		reach = thickness if (side == WallSide.RIGHT) == (turn > 0.0) else 0.0
+	# Clearing a hairpin would move the corner far away from its control point.
+	return 1.2 * reach * tan(absf(turn) / 2.0) if absf(turn) <= deg_to_rad(150.0) else 0.0
 
 func _get_limited_corner_cut(index: int, neighbor_index: int, segment_length: float, desired_cut: float) -> float:
 	if desired_cut <= MIN_DIMENSION:
@@ -803,7 +813,7 @@ func _get_control_segment_forward(from_index: int, to_index: int) -> Vector3:
 	return _get_safe_forward(curve.get_point_position(to_index) - curve.get_point_position(from_index))
 
 func _append_vertical_spike_corner_sample(corner: Dictionary) -> void:
-	_append_sample(corner["point"], corner["point_tilt"], true, _blend_forwards(corner["incoming_forward"], corner["outgoing_forward"], 0.5))
+	_append_sample(corner["point"], corner["point_tilt"], true, _blend_forwards(corner["incoming_forward"], corner["outgoing_forward"]))
 
 func _get_safe_forward(direction: Vector3) -> Vector3:
 	if direction.length_squared() <= 0.000001:
@@ -842,10 +852,6 @@ func _append_corner_rounded_samples(corner: Dictionary) -> void:
 		return
 
 	var turn_angle := incoming_forward.angle_to(outgoing_forward)
-	if _should_bevel_tight_corner(min(entry_cut, exit_cut), turn_angle):
-		_append_tight_corner_round_samples(corner)
-		return
-
 	var handle_ratio := _get_rounded_corner_handle_ratio(turn_angle)
 	var entry_handle := entry + incoming_forward * entry_cut * handle_ratio
 	var exit_handle := exit - outgoing_forward * exit_cut * handle_ratio
@@ -862,41 +868,11 @@ func _get_rounded_corner_handle_ratio(turn_angle: float) -> float:
 	var ratio: float = 4.0 / 3.0 * tan(turn_angle * 0.25) / max(0.001, tan(turn_angle * 0.5))
 	return clamp(ratio, 0.0, 0.66)
 
-func _append_tight_corner_round_samples(corner: Dictionary) -> void:
-	var entry: Vector3 = corner["entry_point"]
-	var point: Vector3 = corner["point"]
-	var exit: Vector3 = corner["exit_point"]
-	var incoming_forward: Vector3 = corner["incoming_forward"]
-	var outgoing_forward: Vector3 = corner["outgoing_forward"]
-	var chord := exit - entry
-	if chord.length_squared() <= 0.000001:
-		_append_sample(exit, corner["exit_tilt"], true, outgoing_forward)
-		return
-
-	var midpoint := entry.lerp(exit, 0.5)
-	var corner_direction := point - midpoint
-	var corner_depth := corner_direction.length()
-	var clearance: float = min(thickness * 0.75, corner_depth * 0.8)
-	var bulge: float = max(0.0, corner_depth - clearance) * 0.35
-	var bulge_direction := corner_direction.normalized() if corner_depth > 0.000001 else Vector3.ZERO
-	var turn_angle := incoming_forward.angle_to(outgoing_forward)
-	var steps := maxi(3, _get_adaptive_arc_steps(turn_angle, chord.length()))
-	for step in range(1, steps + 1):
-		var t := float(step) / float(steps)
-		var smooth_t := t * t * (3.0 - 2.0 * t)
-		var sample := exit if step == steps else entry.lerp(exit, smooth_t) + bulge_direction * sin(PI * t) * bulge
-		_append_sample(sample, _corner_tilt(corner, smooth_t), step == steps, _blend_forwards(incoming_forward, outgoing_forward, smooth_t))
-
-func _blend_forwards(from_forward: Vector3, to_forward: Vector3, weight: float) -> Vector3:
-	var blended := from_forward.lerp(to_forward, weight)
+func _blend_forwards(from_forward: Vector3, to_forward: Vector3) -> Vector3:
+	var blended := from_forward + to_forward
 	if blended.length_squared() <= 0.000001:
 		return _get_safe_forward(to_forward)
 	return blended.normalized()
-
-func _should_bevel_tight_corner(cut_distance: float, turn_angle: float) -> bool:
-	if cut_distance <= thickness * 1.25:
-		return true
-	return turn_angle >= deg_to_rad(150.0) and cut_distance <= thickness * 2.0
 
 func _append_fillet_samples(corner: Dictionary) -> void:
 	var entry: Vector3 = corner["entry_point"]
@@ -933,10 +909,6 @@ func _append_arc_line_samples(corner: Dictionary) -> void:
 	if abs(turn_cross) <= 0.000001 or turn_angle <= deg_to_rad(0.1) or planar_cut <= MIN_DIMENSION:
 		_append_sample(exit, corner["exit_tilt"], true, corner["outgoing_forward"])
 		return
-	if _should_bevel_tight_corner(planar_cut, turn_angle):
-		_append_tight_corner_round_samples(corner)
-		return
-
 	var arc_entry := _point_at_planar_corner_distance(point, entry, planar_cut)
 	var arc_exit := _point_at_planar_corner_distance(point, exit, planar_cut)
 	if arc_entry.distance_squared_to(entry) > 0.000001:
@@ -994,7 +966,7 @@ func _append_sample(point: Vector3, tilt: float, keep: bool = false, forward: Ve
 
 # Where two segments meet, the bisector keeps both at full thickness.
 func _blend_sample_forward(index: int, forward: Vector3) -> void:
-	sampled_path_forwards[index] = _blend_forwards(sampled_path_forwards[index], forward, 0.5)
+	sampled_path_forwards[index] = _blend_forwards(sampled_path_forwards[index], forward)
 
 func _remove_closed_duplicate_sample() -> void:
 	var last := sampled_path_points.size() - 1
@@ -1093,7 +1065,7 @@ func _rebuild_sampled_forwards_from_segments() -> void:
 		var previous := sampled_path_points[index - 1] if index > 0 or is_curve_closed() else point
 		var next := sampled_path_points[index + 1 if index < last else 0] if index < last or is_curve_closed() else point
 		# The bisector keeps both adjoining segments at full thickness.
-		sampled_path_forwards[index] = _blend_forwards(_get_safe_forward(point - previous), _get_safe_forward(next - point), 0.5)
+		sampled_path_forwards[index] = _blend_forwards(_get_safe_forward(point - previous), _get_safe_forward(next - point))
 
 func _rebuild_sample_offsets() -> void:
 	if sampled_path_points.is_empty():

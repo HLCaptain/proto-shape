@@ -50,6 +50,7 @@ func _run() -> void:
 	await _test_rail_save_reload()
 	await _test_lower_rail_gizmo()
 	_test_solid_volumes()
+	_test_inner_corner_edges()
 
 	if failures == 0:
 		print("PASS: wall state")
@@ -350,6 +351,24 @@ func _test_solid_volumes() -> void:
 		_check_solid_volume([Vector3.ZERO, Vector3(10, 0, 0), Vector3(10, 0, 1)], {"path_interpolation": mode, "corner_rounding": 0.0})
 	for mode: int in [ProtoWall.PathInterpolation.BEZIER, ProtoWall.PathInterpolation.PARALLEL_TRANSPORT_BEZIER]:
 		_check_solid_volume(straight + [Vector3(4, 0, 4), Vector3(0, 0, 4)], {"path_interpolation": mode}, true)
+
+func _test_inner_corner_edges() -> void:
+	for length: float in [2.0, 4.0]:
+		var wall: Variant = ProtoWall.new()
+		wall.curve = Curve3D.new()
+		for point: Vector3 in [Vector3.ZERO, Vector3(length, 0, 0), Vector3(length, 0, length)]:
+			wall.curve.add_point(point)
+		root.add_child(wall)
+		for side in ProtoWall.WallSide.values():
+			wall.side = side
+			var sections: Array = wall._build_sweep_sections(wall._create_wall_profile(wall.thickness, 0.0, wall.height))
+			var reversed := 0
+			for index in range(sections.size() - 1):
+				var forward: Vector3 = wall.sampled_path_points[index + 1] - wall.sampled_path_points[index]
+				for corner in range(2):
+					reversed += int((sections[index + 1][corner] - sections[index][corner]).dot(forward) <= 0.0)
+			_check(reversed == 0, "Side %d has %d reversed corner steps on %.0f m segments" % [side, reversed, length])
+		wall.queue_free()
 
 # A mitered centered wall has exactly the volume of its unbent path.
 func _check_solid_volume(points: Array, settings: Dictionary, closed: bool = false) -> void:
