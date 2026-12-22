@@ -15,6 +15,12 @@ func _init() -> void:
 	action_name = "Edit wall"
 	properties = {HANDLE_HEIGHT: &"height", HANDLE_THICKNESS: &"thickness", HANDLE_LOWER_RAIL_HEIGHT: &"lower_rail_height", HANDLE_POST_WIDTH: &"post_width"}
 
+func redraw_gizmos(gizmo, plugin) -> void:
+	super(gizmo, plugin)
+	var selection_mesh: ArrayMesh = shape.create_selection_mesh() if shape != null and shape.style == ProtoWall.Style.RAIL else null
+	if selection_mesh != null:
+		gizmo.add_collision_triangles(selection_mesh.generate_triangle_mesh())
+
 func _get_visual_size() -> float:
 	return maxf(shape.height, maxf(shape.thickness, shape.post_width)) * 0.25
 

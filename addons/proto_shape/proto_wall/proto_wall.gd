@@ -89,7 +89,6 @@ enum PostPlacement {
 }
 
 const GENERATED_PREFIX := "GeneratedProtoWall"
-const SELECTION_PROXY_SUFFIX := "SelectionProxy"
 const MIN_DIMENSION := 0.001
 const MAX_HEIGHT := 5.0
 const MAX_THICKNESS := 1.0
@@ -1291,7 +1290,6 @@ func _create_rails() -> void:
 	for interval: Vector2 in _get_merged_rail_intervals():
 		profiles.append(_create_wall_profile(thickness, interval.x, interval.y))
 	_create_path_meshes("%sRails" % GENERATED_PREFIX, profiles)
-	_create_selection_proxy()
 
 func _create_posts() -> void:
 	if not post_enabled or curve == null or sampled_path_points.size() < 2:
@@ -1514,20 +1512,11 @@ func _create_path_meshes(node_name: String, profiles: Array) -> CSGMesh3D:
 	generated_shapes.append(csg_mesh)
 	return csg_mesh
 
-func _create_selection_proxy() -> void:
+## Returns the full wall body, so the editor can select a rail wall through its openings.
+func create_selection_mesh() -> ArrayMesh:
 	if sampled_path_points.size() < 2:
-		return
-
-	var mesh := _create_swept_meshes([_create_wall_profile(thickness, 0.0, height)])
-	if mesh == null:
-		return
-
-	var proxy := MeshInstance3D.new()
-	proxy.name = "%s%s" % [GENERATED_PREFIX, SELECTION_PROXY_SUFFIX]
-	proxy.mesh = mesh
-	proxy.visible = false
-	add_child(proxy)
-	generated_shapes.append(proxy)
+		return null
+	return _create_swept_meshes([_create_wall_profile(thickness, 0.0, height)])
 
 func _create_swept_meshes(profiles: Array) -> ArrayMesh:
 	if profiles.is_empty():

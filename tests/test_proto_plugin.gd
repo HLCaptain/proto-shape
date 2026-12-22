@@ -110,6 +110,22 @@ func _check_viewport_input() -> void:
 	_expect(not ramp.gizmos.is_editing, "Releasing a handle on its press pixel ends the edit")
 	await _discard(ramp)
 
+	var rails := ProtoWall.new()
+	rails.style = ProtoWall.Style.RAIL
+	rails.post_enabled = false
+	await _select(rails)
+	EditorInterface.get_selection().clear()
+	await _frames(5)
+	_drag([camera.unproject_position(rails.get_path_point(1.0) + Vector3(0, 1.3, 0))])
+	await _frames(5)
+	_expect(EditorInterface.get_selection().get_selected_nodes() == [rails], "Clicking a rail opening selects the wall")
+	var source := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(NavigationMesh.new(), source, rails)
+	var vertices := source.get_vertices()
+	_expect(not vertices.is_empty(), "Navigation baking sees the rails")
+	_expect(range(1, vertices.size(), 3).all(func(index): return vertices[index] > 0.3), "Navigation baking in the editor ignores the rail openings")
+	await _discard(rails)
+
 func _select(node: Node3D) -> void:
 	add_child(node)
 	node.owner = self

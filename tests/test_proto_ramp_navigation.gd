@@ -1,5 +1,6 @@
 extends SceneTree
 
+const ProtoWall = preload("res://addons/proto_shape/proto_wall/proto_wall.gd")
 const EXAMPLE := "res://addons/proto_shape/proto_ramp/example/proto_ramp_example.tscn"
 
 var failures := 0
@@ -28,6 +29,18 @@ func _run() -> void:
 
 	_expect(_count_navigation_agents(example) == 0, "Collision sample must not imply agent navigation")
 	example.queue_free()
+
+	var rails := ProtoWall.new()
+	rails.style = ProtoWall.Style.RAIL
+	rails.post_enabled = false
+	root.add_child(rails)
+	await process_frame
+	var source := NavigationMeshSourceGeometryData3D.new()
+	NavigationServer3D.parse_source_geometry_data(NavigationMesh.new(), source, rails)
+	var vertices := source.get_vertices()
+	_expect(not vertices.is_empty(), "Navigation baking sees the rails")
+	_expect(range(1, vertices.size(), 3).all(func(index): return vertices[index] > 0.3), "Navigation baking ignores the rail openings")
+	rails.queue_free()
 	await process_frame
 	if failures == 0:
 		print("PASS: ramp navigation setup")

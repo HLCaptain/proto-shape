@@ -80,13 +80,13 @@ func _test_straight_slope(side: int) -> void:
 	_check(is_equal_approx(wall.height, 4.0) and is_equal_approx(wall.thickness, 0.4), "Fitting does not change authored wall dimensions")
 	_check_top_fit(wall, _get_posts(wall), true)
 	undo_redo.undo()
-	_check(wall.generated_shapes[3].mesh.surface_get_arrays(0) == post_before, "Undo restores exact fitted post geometry")
+	_check(wall.generated_shapes[2].mesh.surface_get_arrays(0) == post_before, "Undo restores exact fitted post geometry")
 	undo_redo.redo()
 	_check_top_fit(wall, _get_posts(wall), true)
 	undo_redo.free()
 	wall.collisions_enabled = false
 	wall.material = null
-	for post in wall.generated_shapes.slice(2):
+	for post in wall.generated_shapes.slice(1):
 		if post is CSGMesh3D:
 			_check(not post.use_collision and post.material == null and post.mesh.surface_get_material(0) == null, "Rebuilt posts also forward disabled collision and cleared material")
 	wall.queue_free()
@@ -109,7 +109,7 @@ func _test_bent_posts(closed: bool) -> void:
 
 func _get_posts(wall: Variant) -> Array:
 	var posts: Array = []
-	for child in wall.generated_shapes.slice(2):
+	for child in wall.generated_shapes.slice(1):
 		_check(child is CSGMesh3D and child.mesh != null, "Posts use fitted meshes")
 		if child is CSGMesh3D and child.mesh != null:
 			_check(child.use_collision and (child.material == wall.material or child.mesh.surface_get_material(0) == wall.material), "Post meshes retain collision and material settings")
@@ -120,7 +120,7 @@ func _get_posts(wall: Variant) -> Array:
 func _test_degenerate_fixed_up() -> void:
 	for horizontal_distance in [0.0, 0.0005]:
 		var wall: Variant = _make_wall([Vector3.ZERO, Vector3(0.0, 2.0, horizontal_distance)])
-		var posts: Array = wall.generated_shapes.slice(2)
+		var posts: Array = wall.generated_shapes.slice(1)
 		_check(posts.size() == wall._get_post_offsets().size(), "Near-vertical Fixed Up paths retain their posts")
 		for post in posts:
 			_check(post is CSGBox3D and post.size == Vector3(wall.thickness, wall.height, wall.post_width), "Undefined horizontal footprint retains full-size box fallback")
@@ -145,8 +145,8 @@ func _test_tilted_and_full_loop() -> void:
 	wall.height = 0.5
 	for width in [0.4, 0.8]:
 		wall.post_width = width
-		_check(wall.generated_shapes.size() == 3, "A footprint covering the loop produces one closed fill, not duplicate posts")
-		var arrays: Array = wall.generated_shapes[2].mesh.surface_get_arrays(0)
+		_check(wall.generated_shapes.size() == 2, "A footprint covering the loop produces one closed fill, not duplicate posts")
+		var arrays: Array = wall.generated_shapes[1].mesh.surface_get_arrays(0)
 		_check_closed_mesh(arrays[Mesh.ARRAY_VERTEX], arrays[Mesh.ARRAY_INDEX])
 		_check(wall.post_width == width and wall.post_count == 4, "Full-loop fitting preserves authored width and count")
 	wall.post_width = 0.05
