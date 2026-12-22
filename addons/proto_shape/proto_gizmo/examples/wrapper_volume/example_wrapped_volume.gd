@@ -49,7 +49,7 @@ func _enter_tree() -> void:
 		parent.commit_handle.connect(gizmos.commit_handle)
 
 func _exit_tree() -> void:
-	if gizmos != null:
+	if gizmos != null and get_parent() is ProtoGizmoWrapper:
 		gizmos.remove_shape()
 		var parent: ProtoGizmoWrapper = get_parent()
 		parent.redraw_gizmos_for_child_signal.disconnect(gizmos.redraw_gizmos)

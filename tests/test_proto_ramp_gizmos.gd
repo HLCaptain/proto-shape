@@ -320,10 +320,11 @@ func _check_wrapper_begin_dispatch(plugin, world: Node3D, camera: Camera3D) -> v
 	world.add_child(wrapper)
 	var volume := ExampleWrappedVolume.new()
 	wrapper.add_child(volume)
-	var handle := volume._get_radius_handle_position()
+	var handle_id: int = volume.gizmos.HANDLE_RADIUS
+	var handle: Vector3 = volume.gizmos._get_handle_position(handle_id)
 	camera.look_at(volume.global_transform * handle)
-	_expect(not plugin._begin_arrow_drag(volume, volume.HANDLE_RADIUS, camera, Vector2(INF, 0)), "Wrapper rejects an invalid initial projection")
-	_expect(plugin._begin_arrow_drag(volume, volume.HANDLE_RADIUS, camera, camera.unproject_position(volume.global_transform * handle)), "Wrapper captures only a successful begin")
+	_expect(not plugin._begin_arrow_drag(volume, handle_id, camera, Vector2(INF, 0)), "Wrapper rejects an invalid initial projection")
+	_expect(plugin._begin_arrow_drag(volume, handle_id, camera, camera.unproject_position(volume.global_transform * handle)), "Wrapper captures only a successful begin")
 	plugin.shutdown()
 	wrapper.queue_free()
 

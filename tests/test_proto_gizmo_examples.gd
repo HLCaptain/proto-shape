@@ -48,7 +48,7 @@ func _run() -> void:
 	var volume = ExampleWrappedVolume.new()
 	wrapper.add_child(volume)
 	volume.position = Vector3(-4.0, 0.0, 0.0)
-	_check_provider(plugin, camera, volume, volume, volume.HANDLE_RADIUS, &"radius", "wrapped volume")
+	_check_provider(plugin, camera, volume, volume.gizmos, volume.gizmos.HANDLE_RADIUS, &"radius", "wrapped volume")
 
 	box_gizmos.remove_shape()
 	beam_gizmos.remove_shape()
