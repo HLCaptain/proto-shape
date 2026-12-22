@@ -1384,7 +1384,7 @@ func _create_posts() -> void:
 			post = box
 		post.name = "%sPost" % GENERATED_PREFIX
 		post.use_collision = collisions_enabled
-		add_child(post)
+		add_child(post, true)
 		generated_shapes.append(post)
 		# A footprint covering a closed path fills it once, not once per post.
 		if mesh != null and is_curve_closed() and (post_width >= distances[distances.size() - 1] or is_equal_approx(post_width, distances[distances.size() - 1])):

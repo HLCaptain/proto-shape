@@ -20,6 +20,7 @@ func _run() -> void:
 	_test_degenerate_fixed_up()
 	await process_frame
 	await _test_tilted_and_full_loop()
+	_test_duplicated_rail()
 	if failures == 0:
 		print("PASS: fitted wall posts")
 	quit(1 if failures else 0)
@@ -151,6 +152,15 @@ func _test_tilted_and_full_loop() -> void:
 	_check(_get_posts(wall).size() == 4, "Reducing width restores separate posts")
 	wall.queue_free()
 	await process_frame
+
+func _test_duplicated_rail() -> void:
+	var wall: Variant = _make_wall([Vector3.ZERO, Vector3(0, 0, 4)])
+	var copy: Variant = wall.duplicate()
+	root.add_child(copy)
+	copy.post_enabled = false
+	_check(copy.get_child_count() == copy.generated_shapes.size(), "A duplicated rail replaces every copied post")
+	wall.queue_free()
+	copy.queue_free()
 
 func _check_top_fit(wall: Variant, posts: Array, straight_slope: bool = false) -> void:
 	var rail: Array = wall.generated_shapes[0].mesh.surface_get_arrays(0)
