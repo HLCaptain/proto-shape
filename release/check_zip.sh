@@ -20,6 +20,9 @@ CFG
 cat >"$run/project/runtime_probe.gd" <<'GD'
 extends SceneTree
 
+const ProtoRamp = preload("res://addons/proto_shape/proto_ramp/proto_ramp.gd")
+const ProtoWall = preload("res://addons/proto_shape/proto_wall/proto_wall.gd")
+
 func _process(_delta: float) -> bool:
 	var ramp := ProtoRamp.new()
 	var wall := ProtoWall.new()
