@@ -14,7 +14,7 @@ The old Asset Library still takes submissions, but Godot calls it deprecated and
 
 | Rule | Source | ProtoShape |
 | --- | --- | --- |
-| Works in the stated Godot version | [Guidelines](https://store.godotengine.org/guidelines/) | Tested on 4.8; **4.7.2 still to run** on the final commit |
+| Works in the stated Godot version | [Guidelines](https://store.godotengine.org/guidelines/) | Tests and ZIP check pass on 4.7.2 and 4.8 |
 | Files in `addons/asset_name/` | Guidelines | `addons/proto_shape/` only |
 | License text with year and holder in the download, same as in the listing | Guidelines | MIT, in the ZIP |
 | English name, summary and description; not only a link | Guidelines | Below |
@@ -127,7 +127,7 @@ Generative AI coding assistants were used for version 1.2.0 to write, refactor a
 - **Version name:** `1.2.0`
 - **Minimum Godot version:** `4.7`
 - **Maximum Godot version:** leave empty
-- **Stable:** yes, once the tests pass on Godot 4.7.2
+- **Stable:** yes
 - **Changelog:**
 
 ```markdown

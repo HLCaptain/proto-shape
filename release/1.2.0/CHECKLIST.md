@@ -20,8 +20,9 @@ The owner asked to prepare the Store submission again. This replaces every
 
 - [x] Check the current Store rules and write every field in the [Store sheet](docs/ASSET_STORE_SUBMISSION_DRAFT.md).
 - [x] Add `release/build_zip.sh` and `release/check_zip.sh`.
-- [x] Install the built ZIP into an empty project on Godot 4.8: import, plugin start, both shapes, all nine example scenes.
-- [ ] Run `bash tests/run.sh` and `release/check_zip.sh` on Godot 4.7.2 at the merged commit.
+- [x] Install the built ZIP into an empty project on Godot 4.7.2 and 4.8: import, plugin start, both shapes, all nine example scenes.
+- [x] Pass all stages of `tests/run.sh` on Godot 4.7.2 and 4.8 at commit `9718cf1` (2026-12-23).
+- [ ] If `addons/` changes after `9718cf1`, run `bash tests/run.sh` and `release/check_zip.sh` on Godot 4.7.2 again.
 - [ ] Try the Steps slider and the wall arrows in the editor.
 - [ ] Merge, tag `1.2.0` and publish the GitHub release (owner).
 - [ ] Build the ZIP from the tag, upload it and submit it for review (owner).
