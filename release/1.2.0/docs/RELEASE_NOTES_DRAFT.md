@@ -7,7 +7,6 @@ ProtoShape 1.2.0 expands the addon from `ProtoRamp` into a broader Godot 4.7 blo
 - Added `ProtoWall` for path-based solid walls and rails using `Path3D` and `Curve3D`.
 - Added hoverable, directly draggable solid gizmo arrows with screen-space picking, snapping, cancel, and undo/redo.
 - Added Power Cell Delivery, a short playable example that combines varied ramps, walls, rails, and a power-cell delivery objective.
-- Added the publisher-approved supplied thumbnail of the delivered example.
 
 ## ProtoWall
 
@@ -59,8 +58,8 @@ ProtoShape 1.2.0 expands the addon from `ProtoRamp` into a broader Godot 4.7 blo
 - A `ProtoRamp` saved with a `height` or `depth` of zero or less now loads at the minimum size. Godot prints a warning with the node name and the old value. Give such ramps a positive size in 1.1.6 first, and rotate them or change their anchor instead.
 - Custom gizmo providers must handle nullable projection results and return success from `begin_arrow_drag()`.
 - Wrapped children must use the corrected callback argument order described above.
-- No compatibility bridge is provided for older wrapper callback signatures or the pre-release arrow-provider contract.
-- Direct icon references must move from `addons/proto_shape/icon/` to the new shared or shape-local paths.
+- Older wrapper callback signatures are not adapted.
+- Direct icon references must move from `addons/proto_shape/icon/` to `addons/proto_shape/icons/` or the shape's own `icons/` folder.
 
 ## Current limitations
 

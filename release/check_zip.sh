@@ -77,7 +77,9 @@ check import - --import
 check shapes 'PASS:' --script res://runtime_probe.gd
 printf '\n[editor_plugins]\n\nenabled=PackedStringArray("res://addons/proto_shape/plugin.cfg")\n' >>"$run/project/project.godot"
 check plugin 'PASS:' --editor --quit-after 300 res://editor_probe.tscn
-while IFS= read -r scene; do
-	check "$(basename "$scene" .tscn)" - --fixed-fps 60 --quit-after 120 "res://$scene"
-done < <(cd "$run/project" && find addons -name '*.tscn' -path '*/example*' | sort)
+# The example scenes don't depend on each other: run four at a time.
+export run
+export -f check
+(cd "$run/project" && find addons -name '*.tscn' -path '*/example*' | sort) |
+	xargs -P 4 -I{} bash -c 'check "$(basename "$1" .tscn)" - --fixed-fps 60 --quit-after 120 "res://$1"' _ {}
 printf 'The ZIP works in an empty project: %s\n' "$run"

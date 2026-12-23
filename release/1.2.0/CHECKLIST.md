@@ -10,6 +10,22 @@ posts. The commit-built archive, fresh installation, native export, and draft PR
 are verified below. Store work was CANCELLED by the user on 2026-09-13:
 "Don't upload the asset to the store". The local Store metadata is reference only.
 
+The checks below belong to source commit `314e892`. The addon changed after it, so
+they do not cover the next candidate.
+
+## Next candidate (2026-12-23)
+
+The owner asked to prepare the Store submission again. This replaces every
+"CANCELLED" note about Store work below. Nothing has been uploaded.
+
+- [x] Check the current Store rules and write every field in the [Store sheet](docs/ASSET_STORE_SUBMISSION_DRAFT.md).
+- [x] Add `release/build_zip.sh` and `release/check_zip.sh`.
+- [x] Install the built ZIP into an empty project on Godot 4.8: import, plugin start, both shapes, all nine example scenes.
+- [ ] Run `bash tests/run.sh` and `release/check_zip.sh` on Godot 4.7.2 at the merged commit.
+- [ ] Try the Steps slider and the wall arrows in the editor.
+- [ ] Merge, tag `1.2.0` and publish the GitHub release (owner).
+- [ ] Build the ZIP from the tag, upload it and submit it for review (owner).
+
 ## Scope and version
 
 - [x] Confirm the final title is `ProtoShape - Ramps, Shapes and Gizmos`.

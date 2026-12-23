@@ -1,138 +1,164 @@
-# Godot Asset Store Submission Draft
+# Godot Asset Store submission: ProtoShape 1.2.0
 
-This sheet targets the new `store.godotengine.org` platform. It does not contain legacy Asset Library icon URLs or download-commit fields.
+Everything the store asks for, in the order of its pages. Copy each block as it is.
 
-Store work was CANCELLED by the user on 2026-09-13: "Don't upload the asset
-to the store". Retain this local metadata as reference only. Authentication,
-metadata saves, ZIP/thumbnail uploads, cropping validation, and `Stable` changes
-are out of scope and are not pending release blockers.
+The owner cancelled the upload on 2026-09-13 and asked to prepare it again on 2026-12-23. Nothing has been uploaded. Signing in, accepting the terms, uploading and submitting are the owner's steps.
 
-## Initial asset page
+## Which store
 
-- Publisher: existing `Illyan` publisher
-- Asset Name: `ProtoShape - Ramps, Shapes and Gizmos`
-- Asset URL slug: `proto-shape`
-- Asset type: `Addon`
+Use the new [Asset Store](https://store.godotengine.org/). It is what the Godot 4.7 editor shows ([announcement](https://godotengine.org/article/introducing-the-godot-asset-store/)), and assets did not move there by themselves ([docs](https://docs.godotengine.org/en/latest/community/asset_store/what_is_asset_store.html)).
 
-The publisher selection and immutable slug were not confirmed in an authenticated Store session. Store authentication is cancelled; acceptance of Store terms remains user-owned.
+The old Asset Library still takes submissions, but Godot calls it deprecated and plans to make it read-only. ProtoShape 1.1.6 is listed there for Godot 4.5 as [asset 2237](https://godotengine.org/asset-library/asset/2237). Leave that entry at 1.1.6: older editors read it, and 1.2.0 needs Godot 4.7.
 
-## Settings
+## Rules checked on 2026-12-23
 
-### Asset Summary
+| Rule | Source | ProtoShape |
+| --- | --- | --- |
+| Works in the stated Godot version | [Guidelines](https://store.godotengine.org/guidelines/) | Tested on 4.8; **4.7.2 still to run** on the final commit |
+| Files in `addons/asset_name/` | Guidelines | `addons/proto_shape/` only |
+| License text with year and holder in the download, same as in the listing | Guidelines | MIT, in the ZIP |
+| English name, summary and description; not only a link | Guidelines | Below |
+| 16:9 thumbnail | Guidelines | `dist/store-thumbnail.png` |
+| Images at least 1280x720 | [Store team, issue 341](https://github.com/godotengine/godot-asset-store-tracker/issues/341#issuecomment-7160883814) | 1920x1080 |
+| 1 to 10 tags, none of them the asset's name | Guidelines, [changelog](https://store.godotengine.org/changelog/) of 2026-09-23 and 2026-10-19 | 6 tags, all in use on the store |
+| Summary of at most 500 characters | [Docs](https://docs.godotengine.org/en/latest/community/asset_store/submitting_to_asset_store.html), picture of the Settings page | Below |
+| AI use must be disclosed | Docs, [help page](https://store.godotengine.org/help/) | Below |
+| At most 1 GB per version | Docs, help page | About 4.5 MB |
+| No `.git*`, `.github` or system files in the ZIP (recommended) | Guidelines | `release/build_zip.sh` checks it |
+| Documentation pictures not imported by Godot (recommended) | Docs | `.gdignore` in the two `assets/` folders |
 
-ProtoShape adds fast CSG ramps, staircases, path-driven walls, and rails for Godot 4.7, with viewport gizmos, snapping, collisions, reusable gizmo tooling, and an editable Power Cell Delivery example map.
+The pages behind the sign-in could not be opened. If a field differs there, the store is right and this sheet is not.
 
-### Detailed Description
+## Files to upload
+
+```sh
+bash release/build_zip.sh             # makes both files in dist/, from HEAD
+bash release/check_zip.sh dist/proto-shape-1.2.0.zip
+```
+
+Build them from the merged commit that gets the `1.2.0` tag. `build_zip.sh` prints the commit, size and SHA-256.
+
+- `dist/proto-shape-1.2.0.zip`
+- `dist/store-thumbnail.png`: the owner's Power Cell Delivery picture with its sides cropped to 16:9. The original in the addon is unchanged.
+
+## 1. Upload Asset page
+
+- **Publisher:** the existing one, [`illyan`](https://store.godotengine.org/publisher/illyan/), shown as "Balázs Püspök-Kiss"
+- **Asset Name:**
+
+```text
+ProtoShape - Ramps, Shapes and Gizmos
+```
+
+- **Asset URL** (can't be changed later):
+
+```text
+proto-shape
+```
+
+## 2. Settings tab
+
+**Asset Summary**
+
+```text
+Block out 3D levels quickly with ramps, staircases, walls and rails that you reshape by dragging handles in the viewport. Includes grid snapping, collision, undo and redo, reusable gizmos for your own nodes, and a playable example map.
+```
+
+**Detailed Description** (Markdown)
 
 ```markdown
-# ProtoShape
+ProtoShape is an editor plugin for building and reshaping 3D blockouts. Add a shape from the Add Child Node menu, then drag its handles in the viewport.
 
-ProtoShape is a Godot 4.7 editor addon for quickly building and reshaping 3D blockouts with dynamic CSG geometry.
+## Shapes
 
-## Included shapes
+- **ProtoRamp** makes ramps and staircases. Change the width, height, depth, step count and fill. It works with collision and navigation meshes.
+- **ProtoWall** makes walls and rails along a path. Edit the path with Godot's own Path3D tools: straight, curved, sloped or changing in height. Rail posts follow slopes and corners.
 
-- **ProtoRamp** creates adjustable ramps and staircases with viewport handles, grid snapping, collision support, fill controls, and a navigation-mesh workflow.
-- **ProtoWall** creates solid walls and rails along editable `Path3D` and `Curve3D` paths, including straight, curved, sloped, and variable-elevation layouts, with posts fitted to slopes and corners.
+Dragging supports undo and redo. Hold Ctrl to snap to the grid.
 
-## Gizmo tooling
+## Gizmos for your own nodes
 
-- **ProtoGizmo** provides reusable point and arrow-body editor gizmos for custom `Node3D` providers.
-- **ProtoGizmoWrapper** lets wrapped child nodes implement redraw, drag, commit, snapping, cancel, and undo/redo behavior.
+- **ProtoGizmo** adds point handles and draggable arrows to your own Node3D scripts.
+- **ProtoGizmoWrapper** does the same for child nodes through signals.
+
+Three small example shapes show how to use them.
 
 ## Playable example
 
-Power Cell Delivery is an editable prototype map built from varied ProtoRamp and ProtoWall configurations. Retrieve the power cell, carry it through the blockout, and deliver it to the relay terminal. It is a hands-on addon example, not a standalone game.
+Power Cell Delivery is a small map built from ProtoRamp and ProtoWall. Take the power cell to the relay terminal, then open the scene and change it. It is an example, not a full game.
 
 ## Installation
 
-Extract the ZIP into the project root so the addon is located at `addons/proto_shape`, then enable ProtoShape under **Project -> Project Settings -> Plugins**.
+1. Install the addon and wait until Godot has imported it.
+2. Enable ProtoShape under **Project > Project Settings > Plugins**.
 
-## Current limitations
+Upgrading from 1.1? Delete the old `addons/proto_shape` folder first and read the [upgrade notes](https://github.com/HLCaptain/proto-shape/blob/master/addons/proto_shape/README.md#upgrading-to-120).
 
-Generated ProtoWall meshes do not contain UV or tangent attributes. UV-dependent and tangent-space workflows are unsupported; solid-color and world/triplanar materials may work.
+## Current limits
 
-The separate ProtoRamp navigation example intentionally ships with an unbaked `NavigationMesh`; bake it in the editor when testing navigation generation.
-
-Documentation and source:
-https://github.com/HLCaptain/proto-shape
+- ProtoWall meshes have no UVs or tangents. Plain colors work, and triplanar materials may work; textures that need UVs do not.
+- The ProtoRamp navigation example ships without a baked navigation mesh. Bake it in the editor to try it.
 ```
 
-### Tags and license
+**Tags**
 
-- Tags: `3D`, `GDScript`, `Editor`, `Level Design`
-- License: `MIT`
-- Source code: `https://github.com/HLCaptain/proto-shape`
+```text
+3D, Level Design, Prototyping, Blockout, Editor, GDScript
+```
 
-### AI usage disclosure
+- **Asset type:** Addon
+- **License:** MIT
+- **Source code:** `https://github.com/HLCaptain/proto-shape`
+- **Documentation URL:** `https://github.com/HLCaptain/proto-shape/blob/master/addons/proto_shape/README.md`
+- **Uses AI:** yes. The owner confirms that this text is true and complete:
 
-Prepared AI usage value: yes. Disclosure copy:
+```text
+Generative AI coding assistants were used for version 1.2.0 to write, refactor and review code, tests, example scenes and documentation, including this store text.
+```
 
-> Generative AI tools were used to assist with code implementation, refactoring, documentation, examples, and code review for version 1.2.0.
+## 3. Media tab
 
-Do not add a claim that the publisher personally reviewed or manually tested every AI-assisted change unless the publisher confirms it.
+- **Thumbnail:** `dist/store-thumbnail.png`
+- **Screenshots, featured image, video:** optional, none prepared
 
-## Media
+## 4. Versions tab
 
-- Local thumbnail: `addons/proto_shape/examples/power_cell_delivery/assets/power_cell_delivery_thumbnail.png`
-- Expected file: publisher-approved supplied thumbnail, preserved unchanged; 3821x1912 PNG
-- SHA-256: `a9c60c02f99c10823262d243c9a21421967d51c0cfe36f4d4aa013984e5c4baa`
-- Store upload and dimension/cropping validation: CANCELLED by the user on 2026-09-13
-- Screenshots: none beyond the required thumbnail
-- Featured image: none
-- YouTube/video: none
-
-## Version 1.2.0
-
-- ZIP: `proto-shape-1.2.0.zip`, built after all core and example commits are integrated
-- Archive source: `314e8920cead1e67f4b3957474da6304805e30bf`; 4,528,365 bytes
-- ZIP SHA-256: `48c6825d3f7e7974565932ca310e8d94a46ecc650f3344042a4f70724b92d0fc`
-- Version Name: `1.2.0`
-- Stable: saving/verifying CANCELLED by the user on 2026-09-13
-- Minimum required Godot version: `4.7`
-- Maximum compatible Godot version: unset
-- Validation version: `4.7.2`
-
-### Version Changelog
+- **File:** `dist/proto-shape-1.2.0.zip`
+- **Version name:** `1.2.0`
+- **Minimum Godot version:** `4.7`
+- **Maximum Godot version:** leave empty
+- **Stable:** yes, once the tests pass on Godot 4.7.2
+- **Changelog:**
 
 ```markdown
-- Added ProtoWall for path-based solid walls and rails.
-- Added hoverable, directly draggable solid gizmo arrows with screen-space picking.
-- Added nullable projection results and boolean begin-drag contracts so invalid projections do not mutate shapes.
-- Added thickness-aware path-cache invalidation and native Curve3D bake-interval spacing.
-- Preserved authored rail thickness and lower height while deriving fitted, merged rail geometry.
-- Fitted posts to sloped and turning rails while retaining authored placement and full-width open ends.
-- Corrected ProtoGizmoWrapper callback ordering and added provider and wrapper examples.
-- Added the editable Power Cell Delivery prototype map and its publisher-approved supplied thumbnail.
-- Moved shared and shape-specific icons into their documented 1.2.0 paths.
+Needs Godot 4.7 or later.
+
+**New**
+
+- ProtoWall: walls and rails along a path, with posts that follow slopes and corners.
+- Arrows you can drag directly in the viewport, with snapping, cancel, undo and redo.
+- Power Cell Delivery, a playable example map, and three example shapes with their own gizmos.
+
+**Better**
+
+- ProtoRamp keeps its step and staircase settings when you change type, undo, duplicate or reload.
+- Editor snapping no longer changes your project's input map.
+
+**Upgrading from 1.1**
+
+- Delete the old `addons/proto_shape` folder before you install 1.2.0. Files moved, and the old copies would stay in your project.
+- A ProtoRamp saved with a height or depth of zero or less now loads at the minimum size, with a warning. Give such ramps a positive size in 1.1.6 first, and rotate them or change their anchor instead.
+- Custom gizmos: ProtoGizmoWrapper signals now pass `plugin` as the second argument, and projections can return `null`.
+- Icons moved from `addons/proto_shape/icon/` to `icons/` folders. Update scenes or scripts that use them directly.
 ```
 
-### Additional Information
+The store removed the "additional information" field on 2026-12-16.
 
-> Version 1.2.0, validated with Godot 4.7.2. Includes the editable Power Cell Delivery example; the separate ProtoRamp navigation sample ships unbaked.
+## 5. Pricing tab
 
-## ZIP requirements
+- **Donation link** (owner's choice; both are in `.github/FUNDING.yml`): `https://ko-fi.com/illyan` or `https://github.com/sponsors/HLCaptain`
+- **Reviews:** on, unless the owner prefers otherwise
 
-- ZIP root: `addons/proto_shape/`, with no repository-name wrapper.
-- Include the addon `LICENSE`, README, plugin manifest, scripts, examples, publisher-approved supplied thumbnail, and all source art.
-- Exclude root project files, `release/`, `.git*`, `.github/`, `.godot/`, and generated `.import` files.
-- Keep the artifact built and freshly installed after final core integration locally; Store upload is CANCELLED.
+## 6. Overview tab
 
-## Pricing and reviews
-
-- Price: free
-- Donation URL: publisher choice
-- Reviews enabled/disabled: publisher choice
-
-## Authorization boundary
-
-The user accepted the latest editor/demo changes on 2026-09-13 ("Everything is
-fine" / "Go ahead") and subsequently CANCELLED Store work: "Don't upload the
-asset to the store". This supersedes the earlier authorization to save metadata
-and upload the ZIP/thumbnail. No Store metadata or uploads have been written.
-The latest selected thumbnail must be preserved locally.
-
-Not authorized:
-
-- Store authentication, metadata saves, ZIP/thumbnail uploads, cropping validation, or `Stable` changes.
-- Do not click `Publish` or `Submit for review`.
-- The feature branch has been pushed and [draft PR #40](https://github.com/HLCaptain/proto-shape/pull/40) was created after the user's go-ahead. GitHub merge, tag creation/push, and release publication belong to the user.
+Press **Submit**. The store reviews the asset and reports the result; a rejection comes with the reason, and the asset can be submitted again.

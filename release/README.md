@@ -41,11 +41,11 @@ not validate a new candidate.
 ## Exact package
 
 - [ ] Review the final diff and included commits, then record the exact source commit SHA.
-- [ ] Build the versioned addon ZIP from that commit, using the repository's archive rules.
+- [ ] Build the versioned addon ZIP from that commit with `bash release/build_zip.sh <commit>`. It also checks the contents and prints the size and digest.
 - [ ] Verify the ZIP root is `addons/proto_shape/` without a repository wrapper; include the manifest, license, docs, scripts, examples, selected media, and source art.
 - [ ] Verify root project files, release records, tests, Git metadata, import caches, and generated `.import` files are excluded.
 - [ ] Record the ZIP filename, source SHA, byte size, and SHA-256 digest in the release record.
-- [ ] Install that exact ZIP into a fresh project with the chosen Godot version; repeat import, plugin startup, affected editing/save/reload, example, and native export checks.
+- [ ] Install that exact ZIP into a fresh project with the chosen Godot version (`bash release/check_zip.sh <zip>` covers import, plugin startup and the example scenes); repeat import, plugin startup, affected editing/save/reload, example, and native export checks.
 - [ ] If packaged source changes, rebuild the ZIP and repeat the affected checks before using its new digest.
 
 ## Publisher permissions and completion
