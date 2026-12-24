@@ -71,7 +71,7 @@ point_count = 5
 
 [sub_resource type="Curve3D" id="ParapetBackCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -4.3, 0, 0, 0, 0, 0, 0, -20, 0, -4.3, 0, 0, 0, 0, 0, 0, -20, 0, 6.2, 0, 0, 0, 0, 0, 0, -15.2, 0, 6.2),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, -4.3, 0, 0, 0, 0, 0, 0, -20, 0, -4.3, 0, 0, 0, 0, 0, 0, -20, 0, 6.2, 0, 0, 0, 0, 0, 0, -15.2, 0, 6.2),
 "tilts": PackedFloat32Array(0, 0, 0, 0, 0)
 }
 point_count = 5
@@ -137,16 +137,16 @@ _data = {
 }
 point_count = 3
 
-[sub_resource type="Curve3D" id="LeaningWallCurve"]
+[sub_resource type="Curve3D" id="OuterWallCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 8.4, -0.825, 0, 0, 0, 0, 0, 0, 0, 8.25, -2.7, 10.8),
-"tilts": PackedFloat32Array(0, -0.61086524, -0.48869219)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4.032, -0.502, 0, 1.2, -0.155, 0, 0, 0.502, -4.032, 0, 0, 0, 8.5, -1.583, 7.3, 0, 0, 0, 0, 0, 0, 8.5, -2.11, 10.7),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
 }
-point_count = 3
+point_count = 4
 
 [sub_resource type="Curve3D" id="OuterRailCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1.474, 9.5),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1.42, 9.15),
 "tilts": PackedFloat32Array(0, 0)
 }
 point_count = 2
@@ -622,19 +622,18 @@ rail_thickness = 0.08
 lower_rail_height = 0.42
 post_width = 0.1
 
-[node name="LeaningWall" type="Path3D" parent="MapGeometry/HillRoad" unique_id=1854669300]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 3.35, -11.4)
-curve = SubResource("LeaningWallCurve")
+[node name="OuterWall" type="Path3D" parent="MapGeometry/HillRoad" unique_id=1854669300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 3.3, -11.3)
+curve = SubResource("OuterWallCurve")
 script = ExtResource("wall_shape")
 material = ExtResource("wall")
-path_interpolation = 6
-corner_rounding = 0.88
-corner_angle_step = 3.0
-height = 2.0
+path_orientation = 1
+path_interpolation = 2
+height = 1.2
 thickness = 0.3
 
 [node name="OuterRail" type="Path3D" parent="MapGeometry/HillRoad" unique_id=471496801]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 1.474, -0.5)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 1.42, -0.15)
 curve = SubResource("OuterRailCurve")
 script = ExtResource("wall_shape")
 style = 1
@@ -650,12 +649,12 @@ post_width = 0.1
 [node name="Sign" parent="MapGeometry/HillRoad" unique_id=1151846421 instance=ExtResource("sign")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 17.6, 0, 9.4)
 title = "Hill road"
-body = "Rail climbs, wall leans"
+body = "Rail and wall climb"
 
 [node name="SignTop" parent="MapGeometry/HillRoad" unique_id=203191304 instance=ExtResource("sign")]
 transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.9, 3.6, -7.4)
 title = "Hill road"
-body = "Rail climbs, wall leans"
+body = "Rail and wall climb"
 
 [node name="CoverYard" type="Node3D" parent="MapGeometry" unique_id=398780891]
 

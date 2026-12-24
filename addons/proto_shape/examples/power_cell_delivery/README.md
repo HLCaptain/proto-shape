@@ -14,7 +14,7 @@ A sign in each zone names what it shows.
 | `Skyline` | One step size with 4, 8 or 12 steps. The tallest flight is a shortcut to the deck. A three-rail fence guards the edge. |
 | `Switchback` | Two flights with a landing. The handrails slope and turn with them. |
 | `CellOverlook` | A Bezier wall around the cell, and low walls along the deck edge. |
-| `HillRoad` | An Arc Line rail that climbs around the bend, and a wall that leans because its points have tilt. The wall has one height; its path sinks into the road, so it gets lower towards the rail. |
+| `HillRoad` | An Arc Line rail that climbs around the bend, and a Bezier wall on the outside that climbs with it. Both use `Fixed Up`, so they stand upright on the slope. |
 | `CoverYard` | Low cover, straight and bent. |
 
 Colours show the type: orange for `ProtoRamp`, near white for solid walls, blue-green for rails, grey-brown for plain CSG blocks.
@@ -41,7 +41,7 @@ Things to try, then play the route again:
 - Move the curve points of `CellOverlook/CellWall`.
 - Change the rail count or thickness of `Skyline/TerraceFence`.
 
-The road is a `CSGPolygon3D` that follows `HillRoad/RoadPath`. If you change that path, change the curves of `InnerRail`, `OuterRail` and `LeaningWall` too.
+The road is a `CSGPolygon3D` that follows `HillRoad/RoadPath`. If you change that path, change the curves of `InnerRail`, `OuterRail` and `OuterWall` too.
 
 The sky, sun, floor, signs and materials come from the [shared example folder](../shared).
 

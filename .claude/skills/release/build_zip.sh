@@ -43,13 +43,6 @@ PY
 printf 'Commit:  %s\nZIP:     %s\nBytes:   %s\nSHA-256: %s\n' \
 	"$commit" "$zip" "$(wc -c <"$zip")" "$(sha256sum "$zip" | cut -d' ' -f1)"
 
-# The store takes 16:9 images of at least 1280x720. The supplied picture is 2:1,
-# so its sides are cropped; the original stays as it is.
-image=addons/proto_shape/examples/power_cell_delivery/assets/power_cell_delivery_thumbnail.png
-if command -v magick >/dev/null; then
-	git show "$commit:$image" | magick png:- -crop 3392x1908+196+2 +repage \
-		-resize 1920x1080 -alpha off -strip dist/store-thumbnail.png
-	printf 'Picture: dist/store-thumbnail.png (%s)\n' "$(magick identify -format '%wx%h' dist/store-thumbnail.png)"
-else
-	echo "ImageMagick is not installed; no store thumbnail made." >&2
-fi
+# 1920x1080, because the store takes 16:9 images of at least 1280x720. SKILL.md says how to render it.
+git show "$commit:addons/proto_shape/examples/power_cell_delivery/assets/power_cell_delivery_thumbnail.png" >dist/store-thumbnail.png
+echo "Picture: dist/store-thumbnail.png"
