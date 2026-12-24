@@ -19,6 +19,7 @@ func _initialize() -> void:
 func _run() -> void:
 	for scene_name in SCENES:
 		await _test_scene(scene_name)
+	await _test_stage()
 	if failures == 0:
 		print("PASS: wall example scenes")
 	quit(1 if failures else 0)
@@ -56,6 +57,22 @@ func _test_showcase(walls: Array[ProtoWall]) -> void:
 	expected.assign(ProtoWall.PathInterpolation.values())
 	expected.sort()
 	_expect(modes == expected, "The showcase must hold every interpolation mode once, got %s" % [modes])
+
+## Every example scene uses the stage, so it must not keep or lose any setting.
+func _test_stage() -> void:
+	var msaa := root.msaa_3d
+	root.msaa_3d = Viewport.MSAA_DISABLED
+	var stage: Node3D = load("res://addons/proto_shape/examples/shared/stage.tscn").instantiate()
+	root.add_child(stage)
+	var sun: DirectionalLight3D = stage.get_node("Sun")
+	sun.light_energy = 2.5
+	stage.notification(Node.NOTIFICATION_EDITOR_PRE_SAVE)
+	_expect(is_equal_approx(sun.light_energy, 2.5), "Saving must keep an edited sun energy, got %s" % sun.light_energy)
+	stage.queue_free()
+	await process_frame
+	await process_frame
+	_expect(root.msaa_3d == Viewport.MSAA_DISABLED, "Closing the stage must restore the antialiasing of the viewport")
+	root.msaa_3d = msaa
 
 func _generated_children(node: Node) -> Array[Node]:
 	return node.find_children(ProtoWall.GENERATED_PREFIX + "*", "", true, false)

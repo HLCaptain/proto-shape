@@ -31,6 +31,8 @@ func _run() -> void:
 	await _test_character_input_routing()
 	await _test_walk_staircase(0.25)
 	await _test_walk_staircase(0.4)
+	for yaw: float in [-0.6, -0.2, 0.2, 0.6]:
+		await _test_walk_staircase_along_wall(yaw)
 	await _test_wall_blocks()
 	world.queue_free()
 	await process_frame
@@ -148,21 +150,8 @@ func _test_character_input_routing() -> void:
 
 ## Walks up a staircase onto a platform of the same height, then back down.
 func _test_walk_staircase(riser: float) -> void:
-	const STEPS := 5
-	const TREAD := 0.5
 	var level := _create_level()
-	var stairs := ProtoRamp.new()
-	stairs.type = ProtoRamp.Type.STAIRCASE
-	stairs.calculation = ProtoRamp.Calculation.STEP_DIMENSIONS
-	stairs.steps = STEPS
-	stairs.width = 2.0
-	stairs.height = riser
-	stairs.depth = TREAD
-	# The staircase rises away from the player, who walks towards -Z.
-	stairs.rotation.y = PI
-	level.add_child(stairs)
-	var top := riser * STEPS
-	_add_box(level, Vector3(2.0, top, 4.0), Vector3(0.0, top * 0.5, -TREAD * STEPS - 2.0))
+	var top := _add_staircase(level, riser)
 	var player := await _add_player(level, Vector3(0.0, 0.5, 1.5))
 
 	var highest_velocity := await _walk(player, ProtoExampleControls.MOVE_FORWARD, 70)
@@ -172,6 +161,19 @@ func _test_walk_staircase(riser: float) -> void:
 	highest_velocity = await _walk(player, ProtoExampleControls.MOVE_BACK, 70, true)
 	_expect(player.is_on_floor() and absf(player.position.y - 0.5) < 0.05 and player.position.z > 0.5, "Riser %s: walking must return to the floor, got %s" % [riser, player.position])
 	_expect(highest_velocity <= 0.01, "Riser %s: walking down must not jump, got %s" % [riser, highest_velocity])
+	level.queue_free()
+	await process_frame
+
+## Leaning into a wall or handrail beside the stairs must not stop the character.
+func _test_walk_staircase_along_wall(yaw: float) -> void:
+	var level := _create_level()
+	var top := _add_staircase(level, 0.3)
+	for side: float in [-1.0, 1.0]:
+		_add_box(level, Vector3(0.2, 5.0, 10.0), Vector3(side * 1.1, 2.5, -3.0))
+	var player := await _add_player(level, Vector3(0.0, 0.5, 1.5))
+	player.rotation.y = yaw
+	await _walk(player, ProtoExampleControls.MOVE_FORWARD, 80)
+	_expect(player.is_on_floor() and absf(player.position.y - 0.5 - top) < 0.05, "Yaw %s: walking along a side wall must reach the top at %s, got %s" % [yaw, top, player.position])
 	level.queue_free()
 	await process_frame
 
@@ -189,6 +191,24 @@ func _create_level() -> Node3D:
 	world.add_child(level)
 	_add_box(level, Vector3(20.0, 1.0, 20.0), Vector3(0.0, -0.5, 0.0))
 	return level
+
+## Adds stairs that rise towards -Z and a platform behind them. Returns the platform height.
+func _add_staircase(level: Node3D, riser: float) -> float:
+	const STEPS := 5
+	const TREAD := 0.5
+	var stairs := ProtoRamp.new()
+	stairs.type = ProtoRamp.Type.STAIRCASE
+	stairs.calculation = ProtoRamp.Calculation.STEP_DIMENSIONS
+	stairs.steps = STEPS
+	stairs.width = 2.0
+	stairs.height = riser
+	stairs.depth = TREAD
+	# The staircase rises away from the player, who walks towards -Z.
+	stairs.rotation.y = PI
+	level.add_child(stairs)
+	var top := riser * STEPS
+	_add_box(level, Vector3(2.0, top, 4.0), Vector3(0.0, top * 0.5, -TREAD * STEPS - 2.0))
+	return top
 
 func _add_box(level: Node3D, size: Vector3, position: Vector3) -> void:
 	var body := StaticBody3D.new()

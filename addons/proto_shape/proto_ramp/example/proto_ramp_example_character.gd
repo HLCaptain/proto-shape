@@ -72,7 +72,14 @@ func _step_up(motion: Vector3) -> bool:
 	var riser := KinematicCollision3D.new()
 	if not test_move(global_transform, motion, riser) or riser.get_angle() <= floor_max_angle:
 		return false
-	return _step_onto(riser.get_travel(), -riser.get_normal(), MAX_STEP_HEIGHT)
+	var travel := riser.get_travel()
+	if _step_onto(travel, -riser.get_normal(), MAX_STEP_HEIGHT):
+		return true
+	# The first contact can be a wall or handrail beside the stairs. Look for a step along it.
+	var along := riser.get_remainder().slide(riser.get_normal()) * Vector3(1.0, 0.0, 1.0)
+	if not test_move(global_transform.translated(travel), along, riser) or riser.get_angle() <= floor_max_angle:
+		return false
+	return _step_onto(travel + riser.get_travel(), -riser.get_normal(), MAX_STEP_HEIGHT)
 
 func _step_down() -> void:
 	var edge := KinematicCollision3D.new()
