@@ -5,8 +5,8 @@
 [resource]
 render_priority = -1
 shader = ExtResource("1")
-shader_parameter/floor_color = Color(0.765, 0.74, 0.705, 1)
-shader_parameter/line_color = Color(0.55, 0.525, 0.5, 1)
+shader_parameter/floor_color = Color(0.81, 0.795, 0.77, 1)
+shader_parameter/line_color = Color(0.6, 0.585, 0.565, 1)
 shader_parameter/backdrop_color = Color(0.86, 0.832, 0.79, 1)
 shader_parameter/line_width = 0.02
 shader_parameter/major_every = 5.0

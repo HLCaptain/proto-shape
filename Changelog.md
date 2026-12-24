@@ -8,7 +8,7 @@ Needs Godot 4.7 or later.
 
 - **ProtoWall:** walls and rails along a path, straight, curved or sloped, with posts that follow slopes and corners ([#11](https://github.com/HLCaptain/proto-shape/issues/11)).
 - Arrows you can drag directly in the viewport, with snapping, cancel, undo and redo.
-- Power Cell Delivery, a playable example map, and three example shapes with their own gizmos.
+- Power Cell Delivery, a playable example map: steps, ramps, curved and leaning walls, and rails that climb. Smaller scenes show every wall, rail and step option, and three example shapes have their own gizmos.
 
 ### Better
 

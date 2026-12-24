@@ -432,8 +432,8 @@ post_width = 0.12
 
 [node name="Sign" parent="MapGeometry/Skyline" unique_id=848925575 instance=ExtResource("sign")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -13.1, 1.2, -1)
-title = "One step size"
-body = "4, 8 or 12 steps"
+title = "Same step"
+body = "4, 8, 12 steps"
 
 [node name="Switchback" type="Node3D" parent="MapGeometry" unique_id=1981178912]
 
