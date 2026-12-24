@@ -14,6 +14,7 @@ Needs Godot 4.7 or later.
 
 - ProtoRamp keeps its step and staircase settings when you change type, undo, duplicate or reload.
 - Editor snapping no longer changes your project's input map.
+- New ProtoShape icon: the same gears and arms, simpler and readable at small sizes.
 
 ### Upgrading from 1.1
 
