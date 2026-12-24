@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Installs an addon ZIP into an empty Godot project and checks that the plugin works.
-# Usage: release/check_zip.sh dist/proto-shape-<version>.zip
+# Usage: check_zip.sh dist/proto-shape-<version>.zip
 set -euo pipefail
 
 zip=$(realpath -- "$1")

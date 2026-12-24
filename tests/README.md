@@ -21,4 +21,4 @@ start a test or close the editor. Avoid running editor objects from a custom
 `--editor --script` SceneTree: that bypasses normal editor cleanup.
 
 These checks supplement the manual editing, gameplay, and exported-runtime
-checks in [the reusable release checklist](../release/README.md).
+checks in [the release skill](../.claude/skills/release/SKILL.md).

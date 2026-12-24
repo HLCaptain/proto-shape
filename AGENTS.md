@@ -12,9 +12,10 @@ Users install only `addons/proto_shape/`. Everything it needs must be in that fo
 - `addons/proto_shape/proto_gizmo_wrapper/`: signal bridge for nodes without their own provider
 - `addons/proto_shape/examples/power_cell_delivery/`: playable map, the project's main scene
 - `tests/`: regression checks and their runner
-- `release/`: checklist and records per version; not shipped
+- `.claude/skills/release/`: how to release, both store listings and the ZIP scripts; not shipped
+- `Changelog.md`: the only list of changes; the store and GitHub releases reuse it
 
-`.gitignore` ignores everything it does not list, so check that a new file outside `addons/proto_shape/`, `tests/` and `release/` is tracked. Commit the `.uid` file of every new script.
+`.gitignore` ignores everything it does not list, so check that a new file outside `addons/proto_shape/`, `tests/` and `.claude/skills/` is tracked. Commit the `.uid` file of every new script.
 
 ## Verify
 

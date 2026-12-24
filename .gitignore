@@ -5,8 +5,11 @@
 !addons/
 !addons/proto_shape/
 !addons/proto_shape/**
-!release/
-!release/**
+!Changelog.md
+!.claude/
+.claude/*
+!.claude/skills/
+!.claude/skills/**
 !tests/
 !tests/**
 

@@ -1,16 +1,13 @@
-# Godot Asset Store submission: ProtoShape 1.2.0
+# Store listings
 
-Everything the store asks for, in the order of its pages. Copy each block as it is.
+ProtoShape is listed in two places. Update both for every release, after the version tag exists. Signing in, accepting terms and every Submit need the owner's yes.
 
-The owner cancelled the upload on 2026-09-13 and asked to prepare it again on 2026-12-23. Nothing has been uploaded. Signing in, accepting the terms, uploading and submitting are the owner's steps.
+- [Asset Store](https://store.godotengine.org/): what Godot 4.7 and later show in the editor ([announcement](https://godotengine.org/article/introducing-the-godot-asset-store/)). ProtoShape is not on it yet.
+- [Asset Library, asset 2237](https://godotengine.org/asset-library/asset/2237): what older editors show. Deprecated, no closing date announced.
 
-## Which store
+## Asset Store
 
-Use the new [Asset Store](https://store.godotengine.org/). It is what the Godot 4.7 editor shows ([announcement](https://godotengine.org/article/introducing-the-godot-asset-store/)), and assets did not move there by themselves ([docs](https://docs.godotengine.org/en/latest/community/asset_store/what_is_asset_store.html)).
-
-The old Asset Library still takes submissions, but Godot calls it deprecated and plans to make it read-only. ProtoShape 1.1.6 is listed there for Godot 4.5 as [asset 2237](https://godotengine.org/asset-library/asset/2237). Leave that entry at 1.1.6: older editors read it, and 1.2.0 needs Godot 4.7.
-
-## Rules checked on 2026-12-23
+### Rules checked on 2026-12-23
 
 | Rule | Source | ProtoShape |
 | --- | --- | --- |
@@ -24,24 +21,12 @@ The old Asset Library still takes submissions, but Godot calls it deprecated and
 | Summary of at most 500 characters | [Docs](https://docs.godotengine.org/en/latest/community/asset_store/submitting_to_asset_store.html), picture of the Settings page | Below |
 | AI use must be disclosed | Docs, [help page](https://store.godotengine.org/help/) | Below |
 | At most 1 GB per version | Docs, help page | About 4.5 MB |
-| No `.git*`, `.github` or system files in the ZIP (recommended) | Guidelines | `release/build_zip.sh` checks it |
+| No `.git*`, `.github` or system files in the ZIP (recommended) | Guidelines | `build_zip.sh` checks it |
 | Documentation pictures not imported by Godot (recommended) | Docs | `.gdignore` in the two `assets/` folders |
 
 The pages behind the sign-in could not be opened. If a field differs there, the store is right and this sheet is not.
 
-## Files to upload
-
-```sh
-bash release/build_zip.sh             # makes both files in dist/, from HEAD
-bash release/check_zip.sh dist/proto-shape-1.2.0.zip
-```
-
-Build them from the merged commit that gets the `1.2.0` tag. `build_zip.sh` prints the commit, size and SHA-256.
-
-- `dist/proto-shape-1.2.0.zip`
-- `dist/store-thumbnail.png`: the owner's Power Cell Delivery picture with its sides cropped to 16:9. The original in the addon is unchanged.
-
-## 1. Upload Asset page
+### 1. Upload Asset page
 
 - **Publisher:** the existing one, [`illyan`](https://store.godotengine.org/publisher/illyan/), shown as "Balázs Püspök-Kiss"
 - **Asset Name:**
@@ -56,7 +41,7 @@ ProtoShape - Ramps, Shapes and Gizmos
 proto-shape
 ```
 
-## 2. Settings tab
+### 2. Settings tab
 
 **Asset Summary**
 
@@ -116,49 +101,49 @@ Upgrading from 1.1? Delete the old `addons/proto_shape` folder first and read th
 Generative AI coding assistants were used for version 1.2.0 to write, refactor and review code, tests, example scenes and documentation, including this store text.
 ```
 
-## 3. Media tab
+### 3. Media tab
 
 - **Thumbnail:** `dist/store-thumbnail.png`
 - **Screenshots, featured image, video:** optional, none prepared
 
-## 4. Versions tab
+### 4. Versions tab
 
 - **File:** `dist/proto-shape-1.2.0.zip`
 - **Version name:** `1.2.0`
 - **Minimum Godot version:** `4.7`
 - **Maximum Godot version:** leave empty
 - **Stable:** yes
-- **Changelog:**
-
-```markdown
-Needs Godot 4.7 or later.
-
-**New**
-
-- ProtoWall: walls and rails along a path, with posts that follow slopes and corners.
-- Arrows you can drag directly in the viewport, with snapping, cancel, undo and redo.
-- Power Cell Delivery, a playable example map, and three example shapes with their own gizmos.
-
-**Better**
-
-- ProtoRamp keeps its step and staircase settings when you change type, undo, duplicate or reload.
-- Editor snapping no longer changes your project's input map.
-
-**Upgrading from 1.1**
-
-- Delete the old `addons/proto_shape` folder before you install 1.2.0. Files moved, and the old copies would stay in your project.
-- A ProtoRamp saved with a height or depth of zero or less now loads at the minimum size, with a warning. Give such ramps a positive size in 1.1.6 first, and rotate them or change their anchor instead.
-- Custom gizmos: ProtoGizmoWrapper signals now pass `plugin` as the second argument, and projections can return `null`.
-- Icons moved from `addons/proto_shape/icon/` to `icons/` folders. Update scenes or scripts that use them directly.
-```
+- **Changelog:** the section of this version in [Changelog.md](../../../Changelog.md)
 
 The store removed the "additional information" field on 2026-12-16.
 
-## 5. Pricing tab
+### 5. Pricing tab
 
 - **Donation link** (owner's choice; both are in `.github/FUNDING.yml`): `https://ko-fi.com/illyan` or `https://github.com/sponsors/HLCaptain`
 - **Reviews:** on, unless the owner prefers otherwise
 
-## 6. Overview tab
+### 6. Overview tab
 
 Press **Submit**. The store reviews the asset and reports the result; a rejection comes with the reason, and the asset can be submitted again.
+
+## Asset Library
+
+Sign in, open [asset 2237](https://godotengine.org/asset-library/asset/2237) and choose Edit. Moderators review each edit, which can take a few days ([docs](https://docs.godotengine.org/en/stable/community/asset_library/submitting_to_assetlib.html)). The entry on 2026-12-24 was version 1.1.6 for Godot 4.5.
+
+| Field | Value for 1.2.0 |
+| --- | --- |
+| Asset Name | `ProtoShape - Ramps, Shapes and Gizmos` |
+| Category | 3D Tools |
+| License | MIT |
+| Repository host | GitHub |
+| Repository URL | `https://github.com/HLCaptain/proto-shape` |
+| Issues URL | `https://github.com/HLCaptain/proto-shape/issues` |
+| Minimum Godot version | 4.7 |
+| Asset Version | `1.2.0` |
+| Download Commit | the full hash of the tag: `git rev-parse 1.2.0^{commit}` |
+| Icon URL | `https://raw.githubusercontent.com/HLCaptain/proto-shape/1.2.0/addons/proto_shape/icons/proto-shape-icon.png` |
+
+- **Description** is plain text: use the Asset Store summary, then a line with the link to the README.
+- **Previews:** keep the [video](https://youtu.be/g3gGrQDIoCk). Replace both pictures with links that name the tag.
+- One entry holds one version. An editor asks only for entries up to its own version ([source](https://github.com/godotengine/godot-asset-library/blob/master/src/routes/asset.php)), so with 4.7 here, Godot 4.5 and 4.6 no longer list ProtoShape. Version 1.1.6 stays available as a [GitHub release](https://github.com/HLCaptain/proto-shape/releases).
+- The live entry loads its icon and pictures from `master/addons/proto_shape/icon/`. That folder moves in 1.2.0, so they break as soon as it is merged to `master`. Submit the edit soon after the merge.

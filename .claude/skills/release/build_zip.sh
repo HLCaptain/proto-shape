@@ -3,7 +3,7 @@
 # Uncommitted changes are not included.
 set -euo pipefail
 
-root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
+root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../../.." && pwd)
 cd "$root"
 commit=$(git rev-parse --verify "${1:-HEAD}^{commit}")
 version=$(git show "$commit:addons/proto_shape/plugin.cfg" | sed -n 's/^version="\(.*\)"$/\1/p')
