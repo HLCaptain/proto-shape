@@ -1,125 +1,413 @@
 [gd_scene format=3 uid="uid://cx8d2dyhtnmyy"]
 
-[ext_resource type="Script" uid="uid://bor8l8poh644b" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="1_4rry8"]
-[ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="4_durks"]
+[ext_resource type="PackedScene" uid="uid://c3jx7bykg32no" path="res://addons/proto_shape/examples/shared/stage.tscn" id="stage"]
+[ext_resource type="PackedScene" uid="uid://c5lur6mh72y1p" path="res://addons/proto_shape/examples/shared/sign.tscn" id="sign"]
+[ext_resource type="Script" uid="uid://bor8l8poh644b" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="character"]
+[ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="ramp"]
+[ext_resource type="Material" uid="uid://d4ao1iomj7rjd" path="res://addons/proto_shape/examples/shared/materials/step.tres" id="step"]
+[ext_resource type="Material" uid="uid://cewx6kmnlgyww" path="res://addons/proto_shape/examples/shared/materials/base.tres" id="base"]
+[ext_resource type="Material" uid="uid://5hoi4imjy7cj" path="res://addons/proto_shape/examples/shared/materials/ink.tres" id="ink"]
+[ext_resource type="Material" uid="uid://6b2rxq6f478h" path="res://addons/proto_shape/examples/shared/materials/glow.tres" id="glow"]
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_s4hfa"]
+[sub_resource type="SphereMesh" id="anchor_marker"]
+material = ExtResource("glow")
+radius = 0.13
+height = 0.26
 
-[sub_resource type="PhysicalSkyMaterial" id="PhysicalSkyMaterial_mt60a"]
-turbidity = 0.74
-sun_disk_scale = 7.67
-energy_multiplier = 3.37
+[sub_resource type="CylinderMesh" id="route_dot"]
+material = ExtResource("ink")
+top_radius = 0.09
+bottom_radius = 0.09
+height = 0.02
+radial_segments = 24
+rings = 1
 
-[sub_resource type="Sky" id="Sky_a8iul"]
-sky_material = SubResource("PhysicalSkyMaterial_mt60a")
+[sub_resource type="MultiMesh" id="route"]
+transform_format = 1
+instance_count = 28
+mesh = SubResource("route_dot")
+buffer = PackedFloat32Array(1, 0, 0, -1, 0, 1, -0, 0.052, 0, 0, 1, -2.4, 1, 0, 0, -1, 0, 0.905459, -0.424434, 0.127, 0, 0.424434, 0.905459, -2.96, 1, 0, 0, -1, 0, 0.905459, -0.424434, 0.277, 0, 0.424434, 0.905459, -3.28, 1, 0, 0, -1, 0, 0.905459, -0.424434, 0.427, 0, 0.424434, 0.905459, -3.6, 1, 0, 0, -1, 0, 0.905459, -0.424434, 0.577, 0, 0.424434, 0.905459, -3.92, 1, 0, 0, -1, 0, 0.905459, -0.424434, 0.727, 0, 0.424434, 0.905459, -4.24, 1, 0, 0, -1, 0, 0.905459, -0.424434, 0.877, 0, 0.424434, 0.905459, -4.56, 1, 0, 0, -1, 0, 0.905459, -0.424434, 1.027, 0, 0.424434, 0.905459, -4.88, 1, 0, 0, -1, 0, 0.905459, -0.424434, 1.177, 0, 0.424434, 0.905459, -5.2, 1, 0, 0, -1, 0, 0.905459, -0.424434, 1.327, 0, 0.424434, 0.905459, -5.52, 1, 0, 0, -1, 0, 0.905459, -0.424434, 1.477, 0, 0.424434, 0.905459, -5.84, 1, 0, 0, -1, 0, 1, -0, 1.552, 0, 0, 1, -6.25, 1, 0, 0, -0.6, 0, 1, -0, 1.552, 0, 0, 1, -6.25, 1, 0, 0, -0.2, 0, 1, -0, 1.552, 0, 0, 1, -6.25, 1, 0, 0, 0.2, 0, 1, -0, 1.552, 0, 0, 1, -6.25, 1, 0, 0, 0.6, 0, 1, -0, 1.552, 0, 0, 1, -6.25, 1, 0, 0, 1, 0, 1, -0, 1.552, 0, 0, 1, -6.25, 1, 0, 0, 1, 0, 1, -0, 0.202, 0, 0, 1, -2.96, 1, 0, 0, 1, 0, 1, -0, 0.352, 0, 0, 1, -3.28, 1, 0, 0, 1, 0, 1, -0, 0.502, 0, 0, 1, -3.6, 1, 0, 0, 1, 0, 1, -0, 0.652, 0, 0, 1, -3.92, 1, 0, 0, 1, 0, 1, -0, 0.802, 0, 0, 1, -4.24, 1, 0, 0, 1, 0, 1, -0, 0.952, 0, 0, 1, -4.56, 1, 0, 0, 1, 0, 1, -0, 1.102, 0, 0, 1, -4.88, 1, 0, 0, 1, 0, 1, -0, 1.252, 0, 0, 1, -5.2, 1, 0, 0, 1, 0, 1, -0, 1.402, 0, 0, 1, -5.52, 1, 0, 0, 1, 0, 1, -0, 1.552, 0, 0, 1, -5.84, 1, 0, 0, 1, 0, 1, -0, 0.052, 0, 0, 1, -2.4)
 
-[sub_resource type="Environment" id="Environment_050vn"]
-background_mode = 2
-background_energy_multiplier = 1.14
-sky = SubResource("Sky_a8iul")
-ambient_light_source = 3
-reflected_light_source = 2
-ssao_enabled = true
-ssil_enabled = true
-sdfgi_enabled = true
-sdfgi_use_occlusion = true
+[sub_resource type="NavigationMesh" id="navigation_mesh"]
 
-[sub_resource type="CameraAttributesPractical" id="CameraAttributesPractical_6hoe0"]
+[sub_resource type="CapsuleShape3D" id="player_shape"]
+radius = 0.25
+height = 1.0
 
-[sub_resource type="CapsuleShape3D" id="CapsuleShape3D_ou067"]
+[sub_resource type="CapsuleMesh" id="player_mesh"]
+material = ExtResource("ink")
 radius = 0.25
 height = 1.0
 
 [node name="ProtoRampExample" type="Node3D" unique_id=1751160283]
 
+[node name="Stage" parent="." unique_id=1019132784 instance=ExtResource("stage")]
+
+[node name="StaircaseDimensions" type="Node3D" parent="." unique_id=577662262]
+transform = Transform3D(0.6293204, 0, 0.777146, 0, 1, 0, -0.777146, 0, 0.6293204, -8.237747, 0, -2.670796)
+
+[node name="Steps5" type="Node3D" parent="StaircaseDimensions" unique_id=1411911447]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.2, 0, 1.25)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 1.25
+depth = 2.5
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 0
+steps = 5
+
+[node name="Steps10" type="Node3D" parent="StaircaseDimensions" unique_id=1136299687]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 1.25)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 1.25
+depth = 2.5
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 0
+steps = 10
+
+[node name="Steps20" type="Node3D" parent="StaircaseDimensions" unique_id=1431105597]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.2, 0, 1.25)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 1.25
+depth = 2.5
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 0
+steps = 20
+
+[node name="Landing" type="CSGBox3D" parent="StaircaseDimensions" unique_id=751158382]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.625, -2.15)
+use_collision = true
+size = Vector3(3.6, 1.25, 1.8)
+material = ExtResource("base")
+
+[node name="Sign" parent="StaircaseDimensions" unique_id=306231923 instance=ExtResource("sign")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0, 1.25, -2.1)
+title = "Same size"
+body = "5, 10, 20 steps"
+
+[node name="StepDimensions" type="Node3D" parent="." unique_id=819567872]
+transform = Transform3D(0.8829476, 0, 0.4694716, 0, 1, 0, -0.4694716, 0, 0.8829476, -4.600821, 0, -4.652886)
+
+[node name="Steps3" type="Node3D" parent="StepDimensions" unique_id=23322618]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1.2, 0, 1.45)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 0.2
+depth = 0.3
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 1
+steps = 3
+
+[node name="Steps6" type="Node3D" parent="StepDimensions" unique_id=2140229950]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 1.45)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 0.2
+depth = 0.3
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 1
+steps = 6
+
+[node name="Steps9" type="Node3D" parent="StepDimensions" unique_id=804779145]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1.2, 0, 1.45)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 0.2
+depth = 0.3
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 1
+steps = 9
+
+[node name="LowLanding" type="CSGBox3D" parent="StepDimensions" unique_id=1036244210]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.2, 0.3, -0.35)
+use_collision = true
+size = Vector3(1.2, 0.6, 1.8)
+material = ExtResource("base")
+
+[node name="MiddleLanding" type="CSGBox3D" parent="StepDimensions" unique_id=588513902]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.6, -0.8)
+use_collision = true
+size = Vector3(1.2, 1.2, 0.9)
+material = ExtResource("base")
+
+[node name="HighLanding" type="CSGBox3D" parent="StepDimensions" unique_id=1381709767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -2.15)
+use_collision = true
+size = Vector3(3.6, 1.8, 1.8)
+material = ExtResource("base")
+
+[node name="Sign" parent="StepDimensions" unique_id=1740209197 instance=ExtResource("sign")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 1.8, -2.1)
+title = "Same step"
+body = "3, 6, 9 steps"
+
+[node name="Fill" type="Node3D" parent="." unique_id=988311220]
+transform = Transform3D(0.898794, 0, -0.4383711, 0, 1, 0, 0.4383711, 0, 0.898794, 5.041268, 0, -6.336132)
+
+[node name="FillFull" type="Node3D" parent="Fill" unique_id=1483036431]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -2.4, 0, -0.2)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 1.0
+depth = 1.0
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 0
+steps = 5
+
+[node name="FillPartial" type="Node3D" parent="Fill" unique_id=1856165775]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -0.75, 0, -0.2)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 1.0
+depth = 1.0
+anchor = 0
+anchor_fixed = true
+fill = 0.3
+material = ExtResource("step")
+calculation = 0
+steps = 5
+
+[node name="FillNone" type="Node3D" parent="Fill" unique_id=1291619161]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.9, 0, -0.2)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 1.0
+depth = 1.0
+anchor = 0
+anchor_fixed = true
+fill = 0.0
+material = ExtResource("step")
+calculation = 0
+steps = 5
+
+[node name="Landing" type="CSGBox3D" parent="Fill" unique_id=488862553]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, -1.6)
+use_collision = true
+size = Vector3(4.8, 1, 1.8)
+material = ExtResource("base")
+
+[node name="Sign" parent="Fill" unique_id=1198704004 instance=ExtResource("sign")]
+transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 0, 1, -1.55)
+title = "Fill"
+body = "Solid, slab, steps only"
+max_width = 2.4
+
+[node name="Anchors" type="Node3D" parent="." unique_id=3577444]
+transform = Transform3D(0.6730125, 0, -0.7396311, 0, 1, 0, 0.7396311, 0, 0.6730125, 9.467278, 0, -4.61456)
+
+[node name="BottomRight" type="Node3D" parent="Anchors" unique_id=1420176221]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.7, 0.25, 0.5)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 0.2
+depth = 0.2
+anchor = 2
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 1
+steps = 5
+
+[node name="BottomRightMarker" type="MeshInstance3D" parent="Anchors" unique_id=1340529905]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, 0.25, 0.5)
+mesh = SubResource("anchor_marker")
+
+[node name="BottomRightLabel" type="Label3D" parent="Anchors" unique_id=312035361]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.01, 0.62, 0.51)
+pixel_size = 0.002
+texture_filter = 5
+modulate = Color(0.15, 0.17, 0.2, 1)
+text = "Bottom"
+font_size = 96
+outline_size = 0
+
+[node name="BaseRight" type="Node3D" parent="Anchors" unique_id=2100325868]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 0.9, 0.25, 0.5)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 0.2
+depth = 0.2
+anchor = 8
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 1
+steps = 5
+
+[node name="BaseRightMarker" type="MeshInstance3D" parent="Anchors" unique_id=945010469]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, 0.25, 0.5)
+mesh = SubResource("anchor_marker")
+
+[node name="BaseRightLabel" type="Label3D" parent="Anchors" unique_id=789533885]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.59, 0.62, 0.51)
+pixel_size = 0.002
+texture_filter = 5
+modulate = Color(0.15, 0.17, 0.2, 1)
+text = "Base"
+font_size = 96
+outline_size = 0
+
+[node name="TopRight" type="Node3D" parent="Anchors" unique_id=348466429]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.5, 1.25, 0.5)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.0
+height = 0.2
+depth = 0.2
+anchor = 5
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 1
+steps = 5
+
+[node name="TopRightMarker" type="MeshInstance3D" parent="Anchors" unique_id=729457622]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 1.25, 0.5)
+mesh = SubResource("anchor_marker")
+
+[node name="TopRightLabel" type="Label3D" parent="Anchors" unique_id=1945562164]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.19, 0.62, 0.51)
+pixel_size = 0.002
+texture_filter = 5
+modulate = Color(0.15, 0.17, 0.2, 1)
+text = "Top"
+font_size = 96
+outline_size = 0
+
+[node name="Pad" type="CSGBox3D" parent="Anchors" unique_id=451511995]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.225, 0.125, -0.25)
+use_collision = true
+size = Vector3(4.85, 0.25, 1.5)
+material = ExtResource("base")
+
+[node name="Landing" type="CSGBox3D" parent="Anchors" unique_id=126324277]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.225, 0.625, -1.4)
+use_collision = true
+size = Vector3(4.85, 1.25, 1.8)
+material = ExtResource("base")
+
+[node name="Sign" parent="Anchors" unique_id=1237411385 instance=ExtResource("sign")]
+transform = Transform3D(1.7, 0, 0, 0, 1.7, 0, 0, 0, 1.7, 0.225, 1.25, -1.35)
+title = "Anchor"
+body = "Dot = node origin"
+
 [node name="NavigationRegion3D" type="NavigationRegion3D" parent="." unique_id=706207225]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.371784, 0)
-navigation_mesh = SubResource("NavigationMesh_s4hfa")
+navigation_mesh = SubResource("navigation_mesh")
 
-[node name="CSGBox3D3" type="CSGBox3D" parent="NavigationRegion3D" unique_id=90169463]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.5, 1, -2)
+[node name="NavigationPad" type="CSGBox3D" parent="NavigationRegion3D" unique_id=1758402835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.03, -4.8)
 use_collision = true
-size = Vector3(1, 3, 20)
-
-[node name="CSGBox3D4" type="CSGBox3D" parent="NavigationRegion3D" unique_id=245666908]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.5, 1, -7)
-use_collision = true
-size = Vector3(1, 3, 10)
-
-[node name="CSGBox3D2" type="CSGBox3D" parent="NavigationRegion3D" unique_id=1927434473]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -7)
-use_collision = true
-size = Vector3(10, 1, 10)
-
-[node name="CSGBox3D5" type="CSGBox3D" parent="NavigationRegion3D" unique_id=40504284]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -1, 3)
-use_collision = true
-size = Vector3(10, 1, 10)
-
-[node name="CSGBox3D6" type="CSGBox3D" parent="NavigationRegion3D" unique_id=1707375447]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 0.5, 6)
-use_collision = true
-size = Vector3(6, 2, 4)
-
-[node name="CSGBox3D" type="CSGBox3D" parent="NavigationRegion3D" unique_id=263000706]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4, 0, -1)
-use_collision = true
-size = Vector3(2, 1, 2)
+size = Vector3(3.8, 0.14, 6.2)
+material = ExtResource("base")
 
 [node name="ProtoRamp" type="Node3D" parent="NavigationRegion3D" unique_id=2131751754]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1, -0.5, 4)
-script = ExtResource("4_durks")
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -1, 0.04, -2.8)
+script = ExtResource("ramp")
 type = 0
 collisions_enabled = true
-width = 3.0927763
-height = 2.266635
-depth = 3.0061662
-anchor = 7
+width = 1.6
+height = 1.5
+depth = 3.2
+anchor = 0
 anchor_fixed = true
-fill = 0.07922317505626364
-material = null
+fill = 0.2
+material = ExtResource("step")
+calculation = 0
+steps = 8
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1523460783]
-environment = SubResource("Environment_050vn")
-camera_attributes = SubResource("CameraAttributesPractical_6hoe0")
+[node name="Stairs" type="Node3D" parent="NavigationRegion3D" unique_id=428709850]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 1, 0.04, -2.8)
+script = ExtResource("ramp")
+type = 1
+collisions_enabled = true
+width = 1.6
+height = 1.5
+depth = 3.2
+anchor = 0
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("step")
+calculation = 0
+steps = 10
 
-[node name="DirectionalLight3D" type="DirectionalLight3D" parent="." unique_id=1287538909]
-transform = Transform3D(0.123586, 0.941458, -0.31366, -0.696625, 0.307415, 0.648236, 0.706711, 0.138391, 0.693836, 2.88203, 1.98864, 9.43085)
-shadow_enabled = true
+[node name="Landing" type="CSGBox3D" parent="NavigationRegion3D" unique_id=160222961]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.79, -6.95)
+use_collision = true
+size = Vector3(3.8, 1.5, 1.9)
+material = ExtResource("base")
+
+[node name="NavigationRoute" type="MultiMeshInstance3D" parent="." unique_id=1102775501]
+multimesh = SubResource("route")
+
+[node name="NavigationSign" parent="." unique_id=1475204239 instance=ExtResource("sign")]
+transform = Transform3D(1.8, 0, 0, 0, 1.8, 0, 0, 0, 1.8, 0, 1.54, -7)
+title = "Ramp or stairs"
+body = "Both work with NavMesh"
+max_width = 2.1
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=1583029912]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0.5, 4)
-script = ExtResource("1_4rry8")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 4)
+script = ExtResource("character")
 
-[node name="CameraPivot" type="Node3D" parent="Player"]
-transform = Transform3D(1, 0, 0, 0, 0.965926, 0.258819, 0, -0.258819, 0.965926, 0, 0.5, 0)
+[node name="CameraPivot" type="Node3D" parent="Player" unique_id=1759325704]
+transform = Transform3D(1, 0, 0, 0, 0.9848078, 0.1736482, 0, -0.1736482, 0.9848078, 0, 0.9, 0)
 
-[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot"]
+[node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot" unique_id=723701120]
 spring_length = 3.5
 margin = 0.1
 
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D" unique_id=765274603]
 current = true
-fov = 70.0
+fov = 66.0
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="Player" unique_id=66793040]
-shape = SubResource("CapsuleShape3D_ou067")
+shape = SubResource("player_shape")
 
-[node name="Body" type="CSGCombiner3D" parent="Player" unique_id=1829681454]
-
-[node name="CSGCylinder3D" type="CSGCylinder3D" parent="Player/Body" unique_id=78525484]
-radius = 0.25
-height = 0.5
-sides = 64
-
-[node name="CSGSphere3D2" type="CSGSphere3D" parent="Player/Body" unique_id=1965215863]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0)
-radius = 0.25
-radial_segments = 64
-rings = 32
-
-[node name="CSGSphere3D" type="CSGSphere3D" parent="Player/Body" unique_id=1737833383]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.25, 0)
-radius = 0.25
-radial_segments = 64
-rings = 32
+[node name="Body" type="MeshInstance3D" parent="Player" unique_id=1829681454]
+mesh = SubResource("player_mesh")

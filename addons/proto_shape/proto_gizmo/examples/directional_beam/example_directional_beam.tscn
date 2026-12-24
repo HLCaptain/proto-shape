@@ -1,6 +1,33 @@
 [gd_scene format=3]
 
-[ext_resource type="Script" path="res://addons/proto_shape/proto_gizmo/examples/directional_beam/example_directional_beam.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://c3jx7bykg32no" path="res://addons/proto_shape/examples/shared/stage.tscn" id="stage"]
+[ext_resource type="PackedScene" uid="uid://c5lur6mh72y1p" path="res://addons/proto_shape/examples/shared/sign.tscn" id="sign"]
+[ext_resource type="Script" path="res://addons/proto_shape/proto_gizmo/examples/directional_beam/example_directional_beam.gd" id="shape"]
+[ext_resource type="Material" uid="uid://5hoi4imjy7cj" path="res://addons/proto_shape/examples/shared/materials/ink.tres" id="ink"]
 
-[node name="ExampleDirectionalBeam" type="Node3D"]
-script = ExtResource("1")
+[sub_resource type="BoxMesh" id="zero_line"]
+material = ExtResource("ink")
+size = Vector3(0.04, 0.01, 1.7)
+
+[node name="DirectionalBeamExample" type="Node3D" unique_id=1973337146]
+
+[node name="Stage" parent="." unique_id=130534136 instance=ExtResource("stage")]
+
+[node name="ExampleDirectionalBeam" type="Node3D" parent="." unique_id=1760192858]
+transform = Transform3D(0.5735764, 0, -0.819152, 0, 1, 0, 0.819152, 0, 0.5735764, 1.3, 0, 0.1)
+script = ExtResource("shape")
+direction_degrees = -35.0
+
+[node name="ZeroDirection" type="MeshInstance3D" parent="." unique_id=39952430]
+transform = Transform3D(0.5735764, 0, -0.819152, 0, 1, 0, 0.819152, 0, 0.5735764, 0.6037208, 0.006, 0.58754)
+mesh = SubResource("zero_line")
+
+[node name="Sign" parent="." unique_id=1965019791 instance=ExtResource("sign")]
+transform = Transform3D(0.7250462, 0, 0.3380946, 0, 0.8, 0, -0.3380946, 0, 0.7250462, 2, 0, 1.8)
+title = "Directional beam"
+body = "Select it, drag 3 handles"
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=1421731347]
+transform = Transform3D(0.8659369, -0.2044472, 0.4564588, 0, 0.9126379, 0.408769, -0.5001532, -0.3539682, 0.7902868, 4, 3.4, 6.6)
+current = true
+fov = 28.0

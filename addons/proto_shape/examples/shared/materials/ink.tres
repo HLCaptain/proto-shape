@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://5hoi4imjy7cj"]
+
+[resource]
+resource_name = "Ink"
+albedo_color = Color(0.15, 0.17, 0.2, 1)
+metallic_specular = 0.3
+roughness = 0.8

@@ -17,9 +17,19 @@ Since `1.1.4`, ProtoRamp node is now independent from `CSGShape3D` base class fo
 
 ### Run the example
 
-Open [proto_ramp_example.tscn](example/proto_ramp_example.tscn) and run the current scene. Running the whole project opens the shared [Power Cell Delivery](../examples/power_cell_delivery/README.md) showcase. Move with <kbd>WASD</kbd> or the arrow keys, jump with <kbd>Space</kbd>, look around with the mouse, and press <kbd>Esc</kbd> to release the cursor. Click to capture it again.
+Open [proto_ramp_example.tscn](example/proto_ramp_example.tscn) and run the current scene. You can walk up every ramp and staircase. Running the whole project opens the shared [Power Cell Delivery](../examples/power_cell_delivery/README.md) showcase. Move with <kbd>WASD</kbd> or the arrow keys, jump with <kbd>Space</kbd>, look around with the mouse, and press <kbd>Esc</kbd> to release the cursor. Click to capture it again.
 
 The repository exposes these namespaced demo actions, including `proto_shape_demo_capture_cursor` for recapturing the mouse, in `Project Settings` -> `Input Map`. Addon-only installs create any missing actions at runtime without replacing project-specific mappings.
+
+The scene has five groups. Select a staircase in the editor and change its values to see what they do.
+
+| Group | What it shows |
+|---|---|
+| Same size | `Staircase Dimensions`: 5, 10 and 20 steps in the same total size |
+| Same step | `Step Dimensions`: 3, 6 and 9 steps of the same size, so the staircase grows |
+| Ramp or stairs | a ramp and a staircase to the same landing, ready to bake a navigation mesh; the dots are only a drawing of a possible route |
+| Fill | the same staircase with fill 1 (solid), 0.3 (slab) and 0 (steps only) |
+| Anchor | the same staircase with a Bottom Right, Base Right and Top Right anchor; the bright dot marks the node origin, which stays in place when you change the steps |
 
 ### Use Gizmos
 
@@ -39,7 +49,7 @@ You can also undo/redo changes made with the gizmos.
 
 ProtoRamp supports navigation mesh generation. It also features a toggle to enable collisions (aqua blue if enabled).
 
-The example scene intentionally ships with an empty `NavigationMesh`, because baked data would become stale when the generated ramp changes. Open the scene and wait for the ramp's CSG geometry to finish updating, select `NavigationRegion3D`, then use **Bake NavMesh** in Godot's 3D editor. Re-bake after changing the ramp or surrounding level geometry. The playable example demonstrates collision-based movement and does not include a `NavigationAgent3D`.
+The example scene intentionally ships with an empty `NavigationMesh`, because baked data would become stale when the generated ramp changes. Its `NavigationRegion3D` holds a ramp and a staircase that lead to the same landing, and its own ground, because baking only reads the children of the region. Open the scene and wait for the ramp's CSG geometry to finish updating, select `NavigationRegion3D`, then use **Bake NavMesh** in Godot's 3D editor. Re-bake after changing the ramp or surrounding level geometry. The playable example demonstrates collision-based movement and does not include a `NavigationAgent3D`.
 
 ![Navigation mesh on ProtoRamp](navigation_mesh_proto_ramp.png)
 

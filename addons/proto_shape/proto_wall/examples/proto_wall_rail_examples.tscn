@@ -1,7 +1,192 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cnfott7noi2u"]
 
-[ext_resource type="Script" path="res://addons/proto_shape/proto_wall/examples/proto_wall_example_setup.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://c3jx7bykg32no" path="res://addons/proto_shape/examples/shared/stage.tscn" id="1_chhry"]
+[ext_resource type="Script" uid="uid://db8or7qw1nl65" path="res://addons/proto_shape/proto_wall/proto_wall.gd" id="2_uj74f"]
+[ext_resource type="Material" uid="uid://bqchskst64qf4" path="res://addons/proto_shape/examples/shared/materials/rail.tres" id="3_1jsn8"]
+[ext_resource type="PackedScene" uid="uid://c5lur6mh72y1p" path="res://addons/proto_shape/examples/shared/sign.tscn" id="4_m82fv"]
+[ext_resource type="Material" uid="uid://cewx6kmnlgyww" path="res://addons/proto_shape/examples/shared/materials/base.tres" id="5_62lxb"]
 
-[node name="ProtoWallRailExamples" type="Node3D"]
-script = ExtResource("1")
-example_type = 1
+[sub_resource type="Curve3D" id="Curve3D_xkbvv"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.8, 0, 0, 0, 0, 0, 0, 0, 0, 1.8, 0, 0),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_wf0j8"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, -0.967, -1.75, 0, 0, -0.967, 0, 0, 0.967, 0, 0, 0, 0, -1.75, 0, 0, -0.967, 0, 0, 0, 1.75, 0, 0),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_37dq2"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -2.2, 0.1, 1.4, 0, 0, 0, 0, 0, 0, 1, 0.7, 1.4, 0, 0, 0, 0, 0, 0, 1, 1.3, -1.6),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_twmjq"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.9, 0, 0.5, 0, 0, 0, 0, 0, 0, -0.6, 0, -0.5, 0, 0, 0, 0, 0, 0, 0.6, 0, 0.5, 0, 0, 0, 0, 0, 0, 1.9, 0, -0.5),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_ltbtp"]
+closed = true
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.7, 0, -1, 0, 0, 0, 0, 0, 0, 1.7, 0, -1, 0, 0, 0, 0, 0, 0, 1.7, 0, 1, 0, 0, 0, 0, 0, 0, -1.7, 0, 1),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_bpssq"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.9, 0, 0.8, 0, 0, 0, 0, 0, 0, -0.4, 0, 0.8, 0, 0, 0, 0, 0, 0, 0.4, 0, -0.8, 0, 0, 0, 0, 0, 0, 1.9, 0, -0.8),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[node name="ProtoWallRailExamples" type="Node3D" unique_id=649191958]
+
+[node name="Stage" parent="." unique_id=378555065 instance=ExtResource("1_chhry")]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=850617923]
+transform = Transform3D(1, 0, 0, 0, 0.8663552, 0.4994283, 0, -0.4994283, 0.8663552, 0, 9.8, 17)
+fov = 30.0
+
+[node name="GuardRail" type="Path3D" parent="." unique_id=392962263]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 0, -4.8)
+curve = SubResource("Curve3D_xkbvv")
+script = ExtResource("2_uj74f")
+style = 1
+material = ExtResource("3_1jsn8")
+height = 1.1
+thickness = 0.12
+rail_thickness = 0.1
+post_spacing = 1.2
+post_width = 0.12
+
+[node name="GuardRailSign" parent="." unique_id=167112089 instance=ExtResource("4_m82fv")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, -5.2, 0, -0.9)
+title = "Guard rail"
+body = "Posts by spacing"
+
+[node name="RoundDeck" type="CSGCylinder3D" parent="." unique_id=353723435]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, -4.8)
+use_collision = true
+radius = 1.9
+height = 0.4
+sides = 48
+material = ExtResource("5_62lxb")
+
+[node name="CurvedRail" type="Path3D" parent="." unique_id=2129084472]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.4, -4.8)
+curve = SubResource("Curve3D_wf0j8")
+script = ExtResource("2_uj74f")
+style = 1
+material = ExtResource("3_1jsn8")
+path_interpolation = 2
+height = 1.1
+thickness = 0.12
+rail_thickness = 0.1
+post_placement = 1
+post_count = 7
+post_width = 0.12
+
+[node name="CurvedRailSign" parent="." unique_id=1300863577 instance=ExtResource("4_m82fv")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 0, 0, -0.9)
+title = "Round deck"
+body = "Bezier handles"
+
+[node name="RoadEdge" type="Path3D" parent="." unique_id=89244258]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, -1.5, -4.8)
+curve = SubResource("Curve3D_37dq2")
+script = ExtResource("2_uj74f")
+material = ExtResource("5_62lxb")
+path_orientation = 1
+path_interpolation = 6
+corner_rounding = 1.0
+height = 1.5
+thickness = 0.5
+
+[node name="RoadRail" type="Path3D" parent="." unique_id=1980927079]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.6, 0, -4.8)
+curve = SubResource("Curve3D_37dq2")
+script = ExtResource("2_uj74f")
+style = 1
+material = ExtResource("3_1jsn8")
+path_orientation = 1
+path_interpolation = 6
+corner_rounding = 1.0
+height = 0.8
+thickness = 0.12
+rail_thickness = 0.1
+post_spacing = 0.9
+post_width = 0.12
+
+[node name="RoadRailSign" parent="." unique_id=1623106747 instance=ExtResource("4_m82fv")]
+transform = Transform3D(1.5, 0, 0, 0, 1.5, 0, 0, 0, 1.5, 5.2, 0, -0.9)
+title = "Climbing rail"
+body = "Shares the wall curve"
+
+[node name="Fence" type="Path3D" parent="." unique_id=2056816063]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, 0, 2.8)
+curve = SubResource("Curve3D_twmjq")
+script = ExtResource("2_uj74f")
+style = 1
+material = ExtResource("3_1jsn8")
+path_interpolation = 9
+height = 1.2
+thickness = 0.12
+rail_count = 3
+rail_thickness = 0.08
+lower_rail_height = 0.3
+post_placement = 1
+post_count = 7
+post_width = 0.12
+
+[node name="FenceSign" parent="." unique_id=461128844 instance=ExtResource("4_m82fv")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, -4.8, 0, 5.8)
+title = "Fence"
+body = "3 rails, 7 posts"
+
+[node name="Pen" type="Path3D" parent="." unique_id=185394991]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 2.8)
+curve = SubResource("Curve3D_ltbtp")
+script = ExtResource("2_uj74f")
+style = 1
+material = ExtResource("3_1jsn8")
+path_interpolation = 4
+corner_rounding = 0.6
+height = 0.9
+thickness = 0.12
+rail_thickness = 0.1
+post_placement = 1
+post_count = 10
+post_width = 0.12
+
+[node name="PenSign" parent="." unique_id=179462872 instance=ExtResource("4_m82fv")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 0, 0, 5.8)
+title = "Closed pen"
+body = "10 posts by count"
+
+[node name="Kerb" type="Path3D" parent="." unique_id=1970517817]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5, 0, 2.8)
+curve = SubResource("Curve3D_bpssq")
+script = ExtResource("2_uj74f")
+style = 1
+material = ExtResource("3_1jsn8")
+path_interpolation = 4
+corner_rounding = 0.5
+height = 0.25
+rail_count = 1
+rail_thickness = 0.25
+post_enabled = false
+
+[node name="KerbSign" parent="." unique_id=1101270654 instance=ExtResource("4_m82fv")]
+transform = Transform3D(1.3, 0, 0, 0, 1.3, 0, 0, 0, 1.3, 4.8, 0, 5.8)
+title = "Kerb"
+body = "1 rail, no posts"

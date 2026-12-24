@@ -60,14 +60,18 @@ Hold <kbd>Ctrl</kbd> for 1.0 unit snapping and <kbd>Ctrl</kbd> + <kbd>Shift</kbd
 
 ## Examples
 
-Open these scenes to test common game-development setups:
+Every wall in these scenes is a normal node. Select one and change its properties or its path.
 
-- [Solid examples](examples/proto_wall_solid_examples.tscn) - straight walls, low cover, curved walls, and path alignment.
-- [Rail examples](examples/proto_wall_rail_examples.tscn) - guardrails, single rails, three-rail fences, curved rails, postless rails, and a variable-elevation rounded mountain rail.
-- [Mixed blockout](examples/proto_wall_mixed_blockout.tscn) - closed boundary walls, balcony rails, ramp rails, map perimeter fencing, and mountain road rails.
-- [Interpolation showcase](examples/proto_wall_interpolation_showcase.tscn) - every interpolation mode compared against flat XZ and elevated curves, with both `Path Perpendicular` and `Fixed Up` orientation variants shown as solid wall and rail pairs.
+- [Solid examples](examples/proto_wall_solid_examples.tscn) - a straight, a curved and a banked wall, low cover, a closed loop, and the three `side` settings on one path line.
+- [Rail examples](examples/proto_wall_rail_examples.tscn) - a guard rail, a round deck, a climbing rail that shares its curve with the wall below it, a fence, a closed pen and a kerb.
+- [Mixed blockout](examples/proto_wall_mixed_blockout.tscn) - a small terrace with stairs, a ramp, rails, a parapet, a court wall and low cover.
+- [Interpolation showcase](examples/proto_wall_interpolation_showcase.tscn) - all ten interpolation modes on the same curve.
 
-Each launcher generates its editable nodes once. Save the scene after generation to retain your edits; later opens do not restore renamed or deleted examples. The interpolation showcase creates 80 `ProtoWall` nodes and may take several seconds to finish in the editor.
+In the interpolation showcase the ten walls share one curve. Edit a point or a handle on any wall to compare the modes: all ten change. The dark balls and lines mark the original control points and do not move with the curve. The top row uses only the points, the bottom row also follows the handles.
+
+Some modes look alike on this curve, and their signs say so: `Fillet Path` matches `Corner Rounded`, and `Follow Curved Path3D` matches `Baked Cubic`. The curve has a `bake_interval` of 1 m, so that `Baked Linear` shows its flat pieces. With Godot's default of 0.2 m the baked modes look almost like `Bezier`. `Parallel Transport Bezier` takes the same path as `Bezier`, but the wall leans where the path climbs through a turn.
+
+In the mixed blockout, the stairs and the ramp hang from the terrace by their top anchor, so their top edge stays in place when you change the steps or the size. The rails are separate nodes: move the lower points of their curves to match.
 
 Try [Power Cell Delivery](../examples/power_cell_delivery/README.md) to reshape walls and rails in a playable blockout.
 

@@ -2,6 +2,16 @@ extends SceneTree
 
 const SCENE = preload("res://addons/proto_shape/examples/power_cell_delivery/power_cell_delivery.tscn")
 const Controls = preload("res://addons/proto_shape/examples/proto_example_controls.gd")
+## Plaza steps, both flights of the switchback, then the cell.
+const WAY_UP: Array[Vector2] = [
+	Vector2(0, 8.2), Vector2(0, 3), Vector2(-3, -1.7), Vector2(3, -1.7),
+	Vector2(3, -4.1), Vector2(-2.9, -4.1), Vector2(-2.9, -6), Vector2(-2.9, -9),
+]
+## Across the deck and down the hill road to the relay ring.
+const WAY_BACK: Array[Vector2] = [
+	Vector2(-0.2, -7.6), Vector2(7, -10), Vector2(9, -10), Vector2(13.2, -8.2),
+	Vector2(15, -4), Vector2(15, 9.8), Vector2(11.5, 12), Vector2(9.9, 12.9),
+]
 var demo: Node3D
 var failed := false
 var move_action := Controls.MOVE_FORWARD
@@ -15,8 +25,7 @@ func _run() -> void:
 	current_scene = demo
 	for index in range(5):
 		await physics_frame
-	var cell_position: Vector3 = demo.power_cell.global_position
-	for target in [Vector2(-2.2, 6.3), Vector2(-2.2, -0.4), Vector2(-2.2, cell_position.z), Vector2(cell_position.x, cell_position.z)]:
+	for target in WAY_UP:
 		await _walk_to(target)
 		if failed:
 			_finish()
@@ -28,8 +37,7 @@ func _run() -> void:
 	if demo.delivery_state != demo.DeliveryState.CARRIED:
 		failed = true
 		push_error("Walkable ascent must reach the real pickup trigger")
-	var landing_z: float = demo.get_node("MapGeometry/CellOverlook/ReturnLanding").global_position.z
-	for target in [Vector2(cell_position.x, landing_z), Vector2(5.5, landing_z), Vector2(5.5, -5.8), Vector2(5.5, 0.8), Vector2(7.4, 4.0), Vector2(7.4, 10.6), Vector2(5.4, 10.6)]:
+	for target in WAY_BACK:
 		await _walk_to(target)
 		if failed:
 			_finish()
@@ -41,12 +49,15 @@ func _run() -> void:
 	if demo.delivery_state != demo.DeliveryState.DELIVERED:
 		failed = true
 		push_error("Walkable return must reach the real terminal trigger")
-	demo.player.global_position = Vector3(7.7, 0.6, -5.0)
+	demo.player.global_position = Vector3(-6.2, 1.8, 0.0)
 	demo.player.velocity = Vector3.ZERO
 	for index in range(5):
 		await physics_frame
-	await _walk_to(Vector2(2.5, -5.0))
-	print("Underpass: ", demo.player.global_position)
+	await _walk_to(Vector2(-6.2, -6.5))
+	print("Shortcut: ", demo.player.global_position)
+	if not failed and demo.player.global_position.y < 3.6:
+		failed = true
+		push_error("The tallest flight must reach the top deck")
 	var original_instance := demo.get_instance_id()
 	_send_action(Controls.RESTART, true)
 	for index in range(5):

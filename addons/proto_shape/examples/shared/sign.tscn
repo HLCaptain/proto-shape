@@ -1,0 +1,46 @@
+[gd_scene format=3 uid="uid://c5lur6mh72y1p"]
+
+[ext_resource type="Script" uid="uid://dj6i4kedcnwj8" path="res://addons/proto_shape/examples/shared/sign.gd" id="1"]
+[ext_resource type="Material" uid="uid://5hoi4imjy7cj" path="res://addons/proto_shape/examples/shared/materials/ink.tres" id="2"]
+
+[sub_resource type="BoxMesh" id="board"]
+material = ExtResource("2")
+size = Vector3(1, 0.7, 0.05)
+
+[sub_resource type="BoxMesh" id="strut"]
+material = ExtResource("2")
+size = Vector3(0.4, 0.55, 0.04)
+
+[node name="Sign" type="Node3D" unique_id=167112089]
+script = ExtResource("1")
+
+[node name="Card" type="Node3D" parent="." unique_id=1845490287]
+transform = Transform3D(1, 0, 0, 0, 0.913545, 0.406737, 0, -0.406737, 0.913545, 0, 0.01, 0.12)
+
+[node name="Board" type="MeshInstance3D" parent="Card" unique_id=2015032678]
+transform = Transform3D(1.35, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.35, -0.025)
+mesh = SubResource("board")
+
+[node name="Title" type="Label3D" parent="Card" unique_id=94144111]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.57500005, 0.47, 0.004)
+pixel_size = 0.002
+texture_filter = 5
+modulate = Color(1, 0.98, 0.94, 1)
+text = "Title"
+font_size = 128
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Body" type="Label3D" parent="Card" unique_id=1885708791]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.57500005, 0.19, 0.004)
+pixel_size = 0.002
+texture_filter = 5
+modulate = Color(1, 0.98, 0.94, 1)
+text = "One short line"
+font_size = 84
+outline_size = 0
+horizontal_alignment = 0
+
+[node name="Strut" type="MeshInstance3D" parent="." unique_id=742414887]
+transform = Transform3D(1, 0, 0, 0, 0.939693, -0.34202, 0, 0.34202, 0.939693, 0, 0.25, -0.23)
+mesh = SubResource("strut")

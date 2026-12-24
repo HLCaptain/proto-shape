@@ -48,7 +48,7 @@ func refresh_shape() -> void:
 		shape_box.name = "GeneratedBeam"
 		shape_box.use_collision = true
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(1.0, 0.55, 0.15, 0.7)
+		material.albedo_color = Color(0.09, 0.4, 0.5)
 		shape_box.material = material
 		add_child(shape_box)
 

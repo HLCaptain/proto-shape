@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://d4ao1iomj7rjd"]
+
+[resource]
+resource_name = "Step"
+albedo_color = Color(0.84, 0.4, 0.15, 1)
+metallic_specular = 0.3
+roughness = 0.8
