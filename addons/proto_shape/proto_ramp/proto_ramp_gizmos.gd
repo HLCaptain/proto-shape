@@ -1,91 +1,50 @@
 # Implementing Gizmo
-const ProtoGizmoWrapper = preload("res://addons/proto_shape/proto_gizmo_wrapper/proto_gizmo_wrapper.gd")
 const ProtoGizmoUtils = preload("res://addons/proto_shape/proto_gizmo/proto_gizmo_utils.gd")
 const ProtoRamp = preload("res://addons/proto_shape/proto_ramp/proto_ramp.gd")
 const ProtoGizmoPlugin = preload("res://addons/proto_shape/proto_gizmo/proto_gizmo.gd")
-var width_gizmo_id: int
-var depth_gizmo_id: int
-var height_gizmo_id: int
-var fill_gizmo_id1: int
-var fill_gizmo_id2: int
+const depth_gizmo_id := 1
+const width_gizmo_id := 2
+const height_gizmo_id := 3
+const fill_gizmo_id1 := 4
+const fill_gizmo_id2 := 5
+const MIN_ARROW_VISUAL_LENGTH := 0.25
+const MAX_ARROW_VISUAL_LENGTH := 0.75
+const HANDLE_PROPERTIES := {
+	depth_gizmo_id: &"depth",
+	width_gizmo_id: &"width",
+	height_gizmo_id: &"height",
+	fill_gizmo_id1: &"fill",
+	fill_gizmo_id2: &"fill",
+}
+## Handles that move along one local axis. The fill handles move on a plane.
+const HANDLE_AXES := {
+	depth_gizmo_id: Vector3.BACK,
+	width_gizmo_id: Vector3.RIGHT,
+	height_gizmo_id: Vector3.UP,
+}
 var gizmo_utils := ProtoGizmoUtils.new()
 var ramp: ProtoRamp = null
 
-var undo_redo: EditorUndoRedoManager
 var is_editing := false
 
 func attach_ramp(node: ProtoRamp) -> void:
 	ramp = node
-	if ramp.get_parent() is ProtoGizmoWrapper:
-		var parent: ProtoGizmoWrapper = ramp.get_parent()
-		parent.redraw_gizmos_for_child_signal.connect(redraw_gizmos)
-		parent.set_handle_for_child_signal.connect(set_handle)
-		parent.commit_handle.connect(commit_handle)
 
 func remove_ramp() -> void:
-	if ramp.get_parent() is ProtoGizmoWrapper:
-		var parent: ProtoGizmoWrapper = ramp.get_parent()
-		parent.redraw_gizmos_for_child_signal.disconnect(redraw_gizmos)
-		parent.set_handle_for_child_signal.disconnect(set_handle)
-		parent.commit_handle.disconnect(commit_handle)
-	# Disconnecting any leftover connections
-	if plugin != null:
-		if current_fine_snap_callable != null:
-			if plugin.fine_snapping_changed.is_connected(current_fine_snap_callable):
-				plugin.fine_snapping_changed.disconnect(current_fine_snap_callable)
-		if current_snap_callable != null:
-			if plugin.snapping_changed.is_connected(current_snap_callable):
-				plugin.snapping_changed.disconnect(current_snap_callable)
-		plugin = null
+	if is_editing:
+		ramp.set(HANDLE_PROPERTIES[debug_gizmo_handler_id], start_value)
+	_clear_edit_state()
 	ramp = null
 
+func _clear_edit_state() -> void:
+	is_editing = false
+	screen_pos = Vector2.ZERO
+	debug_gizmo_handler_id = 0
+	camera_position = Vector3.ZERO
+
 # Snapping to grid
-var snapping_enabled: bool = false
 var snap_unit: float = 1.0
-var fine_snapping_enabled: bool = false
 var fine_snap_unit: float = 0.1
-
-# Captured arguments required for signal connections
-#  ramp: ProtoRamp - on closing a scene, the ramp is freed, so we need to check for null
-#    Unfortunately, disconnecting does not work (bug?), the lambda is still called afterwards
-#  plugin: ProtoGizmoPlugin - captured plugin argument will not be null (even after setting the field to null in remove_ramp)
-func node_snap_listener(ramp: ProtoRamp, plugin: ProtoGizmoPlugin) -> Callable:
-	return func (enabled: bool) -> void:
-		snapping_enabled = enabled
-		if ramp != null:
-			ramp.update_gizmos()
-		else:
-			plugin.snapping_changed.disconnect(current_snap_callable)
-
-func node_fine_snap_listener(ramp: ProtoRamp, plugin: ProtoGizmoPlugin) -> Callable:
-	return func (enabled: bool) -> void:
-		fine_snapping_enabled = enabled
-		if ramp != null:
-			ramp.update_gizmos()
-		else:
-			plugin.fine_snapping_changed.disconnect(current_fine_snap_callable)
-
-var current_snap_callable: Callable
-
-var current_fine_snap_callable: Callable
-
-var plugin: ProtoGizmoPlugin
-
-func init_gizmo(plugin: ProtoGizmoPlugin) -> void:
-	# Generate a "random" id for each gizmo
-	width_gizmo_id = Time.get_ticks_usec()
-	depth_gizmo_id = width_gizmo_id + 1
-	height_gizmo_id = width_gizmo_id + 2
-	fill_gizmo_id1 = width_gizmo_id + 3
-	fill_gizmo_id2 = width_gizmo_id + 4
-	undo_redo = plugin.undo_redo
-	plugin = plugin
-	current_snap_callable = node_snap_listener(ramp, plugin)
-	current_fine_snap_callable = node_fine_snap_listener(ramp, plugin)
-	plugin.fine_snapping_changed.connect(current_fine_snap_callable)
-	plugin.snapping_changed.connect(current_snap_callable)
-	snapping_enabled = plugin.snapping
-	fine_snapping_enabled = plugin.fine_snapping
 
 # Debug purposes
 var screen_pos: Vector2
@@ -97,113 +56,32 @@ func redraw_gizmos(gizmo: EditorNode3DGizmo, plugin: ProtoGizmoPlugin) -> void:
 	if gizmo.get_node_3d() != ramp:
 		return
 
-	if width_gizmo_id == 0 or depth_gizmo_id == 0 or height_gizmo_id == 0 or fill_gizmo_id1 == 0 or fill_gizmo_id2 == 0:
-		init_gizmo(plugin)
-
 	gizmo.clear()
-	var true_depth: float = ramp.get_true_depth()
-	var true_height: float = ramp.get_true_height()
-	var anchor_offset: Vector3 = ramp.get_anchor_offset(ramp.anchor)
-	var fill: float = ramp.get_fill()
-	var depth_gizmo_position := Vector3(0, true_height / 2, true_depth) + anchor_offset
-	var width_gizmo_position := Vector3(ramp.width / 2, true_height / 2, true_depth / 2) + anchor_offset
-	var height_gizmo_position := Vector3(0, true_height, true_depth / 2) + anchor_offset
+	if plugin.should_draw_mesh_guides(gizmo):
+		for segment: Dictionary in get_arrow_drag_segments(plugin):
+			gizmo_utils.add_arrow_mesh(gizmo, plugin.get_handle_arrow_material(gizmo, segment["id"]), segment["from"], segment["to"])
 
-	# Calculate perpendicular line points for hypotenuse and the offset
-	var fill_gizmo_hypotenuse_projection := _get_fill_max_offset() * (1 - fill)
-	var fill_gizmo_position1 := Vector3(-ramp.width / 2, fill_gizmo_hypotenuse_projection.y, true_depth - fill_gizmo_hypotenuse_projection.z) + anchor_offset
-	var fill_gizmo_position2 := Vector3(ramp.width / 2, fill_gizmo_hypotenuse_projection.y, true_depth - fill_gizmo_hypotenuse_projection.z) + anchor_offset
+	var handle_positions := _get_handle_positions()
+	gizmo.add_handles(PackedVector3Array(handle_positions.values()), plugin.get_material("proto_handler", gizmo), handle_positions.keys())
 
-	# When on the left, width gizmo is on the right
-	# When in the back (top, base), depth gizmo is on the front
-	# When on the top, height gizmo is on the bottom
-	# Don't offset fill gizmo positions
-	match ramp.anchor:
-		ProtoRamp.Anchor.BOTTOM_LEFT:
-			width_gizmo_position.x = -ramp.width
-		ProtoRamp.Anchor.TOP_LEFT:
-			width_gizmo_position.x = -ramp.width
-			depth_gizmo_position.z = -true_depth
-			height_gizmo_position.y = -true_height
-		ProtoRamp.Anchor.BASE_LEFT:
-			width_gizmo_position.x = -ramp.width
-			depth_gizmo_position.z = -true_depth
-		ProtoRamp.Anchor.BASE_CENTER:
-			depth_gizmo_position.z = -true_depth
-		ProtoRamp.Anchor.BASE_RIGHT:
-			depth_gizmo_position.z = -true_depth
-		ProtoRamp.Anchor.TOP_RIGHT:
-			depth_gizmo_position.z = -true_depth
-			height_gizmo_position.y = -true_height
-		ProtoRamp.Anchor.TOP_CENTER:
-			depth_gizmo_position.z = -true_depth
-			height_gizmo_position.y = -true_height
-
-	var handles = PackedVector3Array()
-	handles.push_back(depth_gizmo_position)
-	handles.push_back(width_gizmo_position)
-	handles.push_back(height_gizmo_position)
-	handles.push_back(fill_gizmo_position1)
-	handles.push_back(fill_gizmo_position2)
-
-	gizmo.add_handles(handles, plugin.get_material("proto_handler", gizmo), [depth_gizmo_id, width_gizmo_id, height_gizmo_id, fill_gizmo_id1, fill_gizmo_id2])
-
-	if ramp.shape_polygon != null and ramp.shape_polygon.get_meshes().size() > 1:
-		var offset := ramp.get_anchor_offset(ramp.anchor)
-		var polygon_offset := offset - Vector3(ramp.width / 2, 0, 0)
-		var mesh: Mesh = ramp.shape_polygon.get_meshes()[1]
-		var mdt := MeshDataTool.new()
-		mdt.create_from_surface(mesh, 0)
-		for i in range(mdt.get_vertex_count()):
-			var vertex := mdt.get_vertex(i)
-			vertex = vertex.rotated(Vector3.UP, -PI / 2.0)
-			vertex += polygon_offset
-			mdt.set_vertex(i, vertex)
-
-		var newMesh: Mesh = ArrayMesh.new()
-		newMesh.clear_surfaces()
-		mdt.commit_to_surface(newMesh)
-		mdt.clear()
-		gizmo.add_collision_triangles(newMesh.generate_triangle_mesh())
-		gizmo.add_mesh(newMesh.create_outline(0.001), plugin.get_material("selected", gizmo))
-
-	# Adding debug lines for gizmo if we have cursor screen position set
-	if screen_pos:
-		var grid_size_modifier = 1.0
+	# Adding debug lines while a handle is being edited
+	if is_editing:
+		var handle_position: Vector3 = handle_positions[debug_gizmo_handler_id]
+		var on_axis := HANDLE_AXES.has(debug_gizmo_handler_id)
 		# Grid size is always the max of the two other dimensions
-		match debug_gizmo_handler_id:
-			depth_gizmo_id:
-				# Setting depth
-				grid_size_modifier = max(ramp.get_true_height(), ramp.get_width())
-				var local_offset_axis = Vector3(0, 0, 1)
-				gizmo_utils.debug_draw_handle_grid(camera_position, screen_pos, depth_gizmo_position, local_offset_axis, ramp, gizmo, plugin, grid_size_modifier)
-			width_gizmo_id:
-				# Setting width
-				grid_size_modifier = max(ramp.get_true_height(), ramp.get_true_depth())
-				var local_offset_axis = Vector3(1, 0, 0)
-				gizmo_utils.debug_draw_handle_grid(camera_position, screen_pos, width_gizmo_position, local_offset_axis, ramp, gizmo, plugin, grid_size_modifier)
-			height_gizmo_id:
-				# Setting height
-				grid_size_modifier = max(ramp.get_width(), ramp.get_true_depth())
-				var local_offset_axis = Vector3(0, 1, 0)
-				gizmo_utils.debug_draw_handle_grid(camera_position, screen_pos, height_gizmo_position, local_offset_axis, ramp, gizmo, plugin, grid_size_modifier)
-			fill_gizmo_id1:
-				# Setting fill 1
-				grid_size_modifier = max(ramp.get_true_height(), ramp.get_true_depth())
-				var local_plane_normal = Vector3(1, 0, 0)
-				var local_offset_axis = _get_fill_max_offset().normalized()
-				local_offset_axis.z = -local_offset_axis.z
-				gizmo_utils.debug_draw_handle_grid_on_plane(fill_gizmo_position1, local_offset_axis, local_plane_normal, ramp, gizmo, plugin, grid_size_modifier)
-			fill_gizmo_id2:
-				# Setting fill 2
-				grid_size_modifier = max(ramp.get_true_height(), ramp.get_true_depth())
-				var local_plane_normal = Vector3(1, 0, 0)
-				var local_offset_axis = _get_fill_max_offset().normalized()
-				local_offset_axis.z = -local_offset_axis.z
-				gizmo_utils.debug_draw_handle_grid_on_plane(fill_gizmo_position2, local_offset_axis, local_plane_normal, ramp, gizmo, plugin, grid_size_modifier)
+		var sizes := {depth_gizmo_id: ramp.get_true_depth(), width_gizmo_id: ramp.width, height_gizmo_id: ramp.get_true_height()}
+		sizes.erase(debug_gizmo_handler_id if on_axis else width_gizmo_id)
+		var grid_size: float = sizes.values().max()
+		if on_axis:
+			gizmo_utils.debug_draw_handle_grid(camera_position, screen_pos, handle_position, HANDLE_AXES[debug_gizmo_handler_id], ramp, gizmo, plugin, grid_size)
+		else:
+			gizmo_utils.debug_draw_handle_grid_on_plane(handle_position, -_get_fill_drag_axis(), Vector3.RIGHT, ramp, gizmo, plugin, grid_size)
 
 var start_offset := 0.0
 var end_offset := 0.0
+var start_value := 0.0
+var end_value := 0.0
+var drag_start_pointer_offset := 0.0
 
 func set_handle(
 	gizmo: EditorNode3DGizmo,
@@ -212,206 +90,178 @@ func set_handle(
 	secondary: bool,
 	camera: Camera3D,
 	screen_pos: Vector2) -> void:
-	# Set debug parameters for redraw
-	var child := gizmo.get_node_3d()
-	if child != ramp:
+	if gizmo.get_node_3d() != ramp:
 		return
 
-	self.screen_pos = screen_pos
-	self.camera_position = camera.position
-
-	match handle_id:
-		depth_gizmo_id:
-			end_offset = _get_depth_handle_offset(camera, screen_pos)
-			if snapping_enabled and not fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, snap_unit)
-			elif fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, fine_snap_unit)
-			ramp.depth = _get_ramp_depth(end_offset)
-		width_gizmo_id:
-			end_offset = _get_width_handle_offset(camera, screen_pos)
-			if snapping_enabled and not fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, snap_unit)
-			elif fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, fine_snap_unit)
-			ramp.width = _get_ramp_width(end_offset)
-		height_gizmo_id:
-			end_offset = _get_height_handle_offset(camera, screen_pos)
-			if snapping_enabled and not fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, snap_unit)
-			elif fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, fine_snap_unit)
-			ramp.height = _get_ramp_height(end_offset)
-		fill_gizmo_id1:
-			end_offset = _get_fill_handle_offset(camera, screen_pos, Vector3(-ramp.width / 2, 0, 0))
-			if snapping_enabled and not fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, snap_unit)
-			elif fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, fine_snap_unit)
-			ramp.fill = end_offset
-		fill_gizmo_id2:
-			end_offset = _get_fill_handle_offset(camera, screen_pos, Vector3(ramp.width / 2, 0, 0))
-			if snapping_enabled and not fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, snap_unit)
-			elif fine_snapping_enabled:
-				end_offset = gizmo_utils.snap_to_grid(end_offset, fine_snap_unit)
-			ramp.fill = end_offset
-
 	if !is_editing:
-		match handle_id:
-			depth_gizmo_id:
-				debug_gizmo_handler_id = depth_gizmo_id
-				start_offset = _get_depth_handle_offset(camera, screen_pos)
-			width_gizmo_id:
-				debug_gizmo_handler_id = width_gizmo_id
-				start_offset = _get_width_handle_offset(camera, screen_pos)
-			height_gizmo_id:
-				debug_gizmo_handler_id = height_gizmo_id
-				start_offset = _get_height_handle_offset(camera, screen_pos)
-			fill_gizmo_id1:
-				debug_gizmo_handler_id = fill_gizmo_id1
-				start_offset = _get_fill_handle_offset(camera, screen_pos, Vector3(-ramp.width / 2, 0, 0))
-			fill_gizmo_id2:
-				debug_gizmo_handler_id = fill_gizmo_id2
-				start_offset = _get_fill_handle_offset(camera, screen_pos, Vector3(ramp.width / 2, 0, 0))
-		is_editing = true
+		if not begin_arrow_drag(plugin, handle_id, camera, screen_pos):
+			return
+		drag_start_pointer_offset = start_offset
+	set_arrow_drag(plugin, handle_id, camera, screen_pos)
 
+func get_arrow_drag_segments(_gizmo_plugin: ProtoGizmoPlugin) -> Array:
+	var segments := []
+	var handle_positions := _get_handle_positions()
+	for handle_id: int in handle_positions:
+		var from: Vector3 = handle_positions[handle_id]
+		segments.append({"id": handle_id, "from": from, "to": from + _get_handle_drag_axis(handle_id) * _get_arrow_visual_length()})
+	return segments
+
+func begin_arrow_drag(_plugin: ProtoGizmoPlugin, handle_id: int, camera: Camera3D, screen_pos: Vector2) -> bool:
+	if is_editing:
+		return false
+	var pointer_offset: Variant = _get_screen_handle_offset(handle_id, camera, screen_pos)
+	if pointer_offset == null:
+		return false
+	# Set debug parameters for redraw
+	self.screen_pos = screen_pos
+	self.camera_position = camera.global_position
+	debug_gizmo_handler_id = handle_id
+	start_offset = _get_current_handle_offset(handle_id)
+	start_value = ramp.get(HANDLE_PROPERTIES[handle_id])
+	drag_start_pointer_offset = pointer_offset
+	end_offset = start_offset
+	end_value = start_value
+	is_editing = true
+	return true
+
+func set_arrow_drag(plugin: ProtoGizmoPlugin, handle_id: int, camera: Camera3D, screen_pos: Vector2) -> void:
+	var pointer_offset: Variant = _get_screen_handle_offset(handle_id, camera, screen_pos)
+	if pointer_offset == null:
+		return
+	_drag_handle_to(plugin, handle_id, start_offset + pointer_offset - drag_start_pointer_offset)
+	self.screen_pos = screen_pos
+	self.camera_position = camera.global_position
 	ramp.update_gizmos()
 
-func _get_depth_handle_offset(
-	camera: Camera3D,
-	screen_pos: Vector2) -> float:
-	var local_offset_axis = Vector3(0, 0, 1)
-	var gizmo_position = Vector3(0, ramp.get_true_height() / 2, ramp.get_true_depth()) + ramp.get_anchor_offset(ramp.anchor)
-	var handle_offset = gizmo_utils.get_handle_offset(camera, screen_pos, gizmo_position, local_offset_axis, ramp)
-	return handle_offset.z
+func commit_arrow_drag(plugin: ProtoGizmoPlugin, handle_id: int, cancel: bool) -> void:
+	if is_editing:
+		_commit_current_edit(plugin, handle_id, cancel)
 
-func _get_width_handle_offset(
-	camera: Camera3D,
-	screen_pos: Vector2) -> float:
-	var local_offset_axis = Vector3(1, 0, 0)
-	var gizmo_position = Vector3(ramp.width / 2, ramp.get_true_height() / 2, ramp.get_true_depth() / 2) + ramp.get_anchor_offset(ramp.anchor)
-	var handle_offset = gizmo_utils.get_handle_offset(camera, screen_pos, gizmo_position, local_offset_axis, ramp)
-	return handle_offset.x
+func _drag_handle_to(plugin: ProtoGizmoPlugin, handle_id: int, offset: float) -> void:
+	var property: StringName = HANDLE_PROPERTIES[handle_id]
+	if not is_equal_approx(offset, start_offset):
+		if plugin.fine_snapping:
+			offset = gizmo_utils.snap_to_grid(offset, fine_snap_unit)
+		elif plugin.snapping:
+			offset = gizmo_utils.snap_to_grid(offset, snap_unit)
+	if not is_equal_approx(offset, start_offset):
+		ramp.set(property, _get_value_at_offset(handle_id, offset))
+		end_value = ramp.get(property)
+		end_offset = _get_current_handle_offset(handle_id)
+		if not is_equal_approx(end_offset, start_offset):
+			return
+	# Back at the start: restore the exact authored value.
+	if ramp.get(property) != start_value:
+		ramp.set(property, start_value)
+	end_offset = start_offset
+	end_value = start_value
 
-func _get_height_handle_offset(
-	camera: Camera3D,
-	screen_pos: Vector2) -> float:
-	var local_offset_axis = Vector3(0, 1, 0)
-	var gizmo_position = Vector3(0, ramp.get_true_height(), ramp.get_true_depth() / 2) + ramp.get_anchor_offset(ramp.anchor)
-	var handle_offset = gizmo_utils.get_handle_offset(camera, screen_pos, gizmo_position, local_offset_axis, ramp)
-	return handle_offset.y
+func _get_screen_handle_offset(handle_id: int, camera: Camera3D, screen_pos: Vector2) -> Variant:
+	var handle_position: Vector3 = _get_handle_positions()[handle_id]
+	if HANDLE_AXES.has(handle_id):
+		var axis: Vector3 = HANDLE_AXES[handle_id]
+		var axis_offset: Variant = gizmo_utils.get_handle_offset(camera, screen_pos, handle_position, axis, ramp)
+		return null if axis_offset == null else axis_offset.dot(axis)
 
-func _get_fill_handle_offset(
-	camera: Camera3D,
-	screen_pos: Vector2,
-	gizmo_position_offset: Vector3) -> float:
-	var fill_gizmo_axis := _get_fill_max_offset()
-	fill_gizmo_axis.z = ramp.get_true_depth() - fill_gizmo_axis.z
-	var fill_gizmo_offset := fill_gizmo_axis * (1 - ramp.fill)
-	var gizmo_position := Vector3(0, fill_gizmo_offset.y, fill_gizmo_offset.z) + ramp.get_anchor_offset(ramp.anchor) + gizmo_position_offset
-	var local_plane_normal := Vector3(1, 0, 0)
-	var handle_offset = gizmo_utils.get_handle_offset_by_plane(camera, screen_pos, gizmo_position, local_plane_normal, ramp)
-	var gizmo_base_position := Vector3(0, 0, ramp.get_true_depth())
-	handle_offset -= gizmo_base_position
-	var gizmo_max_position := fill_gizmo_axis - gizmo_base_position
-	gizmo_max_position.x = 0
-	handle_offset -= ramp.get_anchor_offset(ramp.anchor)
-	handle_offset.x = 0
-	if (handle_offset.dot(gizmo_max_position) < 0):
-		return 1
-	return min(1.0, max(0.0, 1 - handle_offset.project(gizmo_max_position).length() / gizmo_max_position.length()))
+	var plane_offset: Variant = gizmo_utils.get_handle_offset_by_plane(camera, screen_pos, handle_position, Vector3.RIGHT, ramp)
+	var fill_span := _get_fill_max_offset()
+	fill_span.z = -fill_span.z
+	if plane_offset == null or fill_span.length_squared() <= 0.000001:
+		return null
+	plane_offset -= Vector3(0, 0, ramp.get_true_depth()) + ramp.get_anchor_offset(ramp.anchor)
+	return 1.0 - plane_offset.dot(fill_span) / fill_span.length_squared()
 
-func _get_ramp_width(offset: float) -> float:
-	# If anchor is on the left, offset is negative
-	# If anchor is not centered, offset is divided by 2
-	match ramp.anchor:
-		ProtoRamp.Anchor.BOTTOM_LEFT:
-			offset = -offset / 2
-		ProtoRamp.Anchor.TOP_LEFT:
-			offset = -offset / 2
-		ProtoRamp.Anchor.BASE_LEFT:
-			offset = -offset / 2
-		ProtoRamp.Anchor.BOTTOM_RIGHT:
-			offset = offset / 2
-		ProtoRamp.Anchor.TOP_RIGHT:
-			offset = offset / 2
-		ProtoRamp.Anchor.BASE_RIGHT:
-			offset = offset / 2
-	return offset * 2
+func _is_width_centered() -> bool:
+	return ramp.anchor in [ProtoRamp.Anchor.BOTTOM_CENTER, ProtoRamp.Anchor.TOP_CENTER, ProtoRamp.Anchor.BASE_CENTER]
 
-func _get_ramp_depth(offset: float) -> float:
-	if ramp.calculation == ProtoRamp.Calculation.STEP_DIMENSIONS and ramp.type == ProtoRamp.Type.STAIRCASE:
-		offset = offset / ramp.steps
-	# If anchor is on the back, offset is negative
-	match ramp.anchor:
-		ProtoRamp.Anchor.BASE_CENTER:
-			offset = -offset
-		ProtoRamp.Anchor.BASE_RIGHT:
-			offset = -offset
-		ProtoRamp.Anchor.BASE_LEFT:
-			offset = -offset
-		ProtoRamp.Anchor.TOP_CENTER:
-			offset = -offset
-		ProtoRamp.Anchor.TOP_RIGHT:
-			offset = -offset
-		ProtoRamp.Anchor.TOP_LEFT:
-			offset = -offset
-	return offset
+## Returns -1 for a handle on the negative side of its axis.
+## When on the left, width gizmo is on the right
+## When in the back (top, base), depth gizmo is on the front
+## When on the top, height gizmo is on the bottom
+func _get_handle_side(handle_id: int) -> float:
+	var flipped := false
+	match handle_id:
+		depth_gizmo_id:
+			flipped = ramp.anchor >= ProtoRamp.Anchor.TOP_CENTER
+		width_gizmo_id:
+			flipped = ramp.anchor in [ProtoRamp.Anchor.BOTTOM_LEFT, ProtoRamp.Anchor.TOP_LEFT, ProtoRamp.Anchor.BASE_LEFT]
+		height_gizmo_id:
+			flipped = ramp.anchor in [ProtoRamp.Anchor.TOP_CENTER, ProtoRamp.Anchor.TOP_LEFT, ProtoRamp.Anchor.TOP_RIGHT]
+	return -1.0 if flipped else 1.0
 
-func _get_ramp_height(offset: float) -> float:
-	# If anchor is TOP, offset is negative
-	if ramp.calculation == ProtoRamp.Calculation.STEP_DIMENSIONS and ramp.type == ProtoRamp.Type.STAIRCASE:
-		offset = offset / ramp.steps
-	match ramp.anchor:
-		ProtoRamp.Anchor.TOP_LEFT:
-			offset = -offset
-		ProtoRamp.Anchor.TOP_CENTER:
-			offset = -offset
-		ProtoRamp.Anchor.TOP_RIGHT:
-			offset = -offset
-	return offset
+func _get_value_at_offset(handle_id: int, offset: float) -> float:
+	if handle_id == width_gizmo_id:
+		offset *= 2.0 if _is_width_centered() else 1.0
+	elif HANDLE_AXES.has(handle_id) and ramp.calculation == ProtoRamp.Calculation.STEP_DIMENSIONS and ramp.type == ProtoRamp.Type.STAIRCASE:
+		offset /= ramp.steps
+	return offset * _get_handle_side(handle_id)
 
+## Returns the point of the slope closest to the bottom edge, as height and depth.
 func _get_fill_max_offset() -> Vector3:
-	var A := Vector2(0, ramp.get_true_height())
-	var B := Vector2(ramp.get_true_depth(), 0)
-	var fill_gizmo_base_position := Vector2(0, 0)
-	var dir := (B - A).normalized()
-	var t := (fill_gizmo_base_position - A).dot(dir)
-	var fill_gizmo_hypotenuse_projection := A + dir * t
-	var projection_vector := fill_gizmo_hypotenuse_projection - fill_gizmo_base_position
-	return Vector3(0, projection_vector.y, projection_vector.x)
+	var height := ramp.get_true_height()
+	var depth := ramp.get_true_depth()
+	return Vector3(0, depth, height) * (height * depth / (height * height + depth * depth))
+
+func _get_handle_ids() -> Array:
+	return HANDLE_PROPERTIES.keys()
+
+func _get_handle_positions() -> Dictionary:
+	var depth := ramp.get_true_depth()
+	var height := ramp.get_true_height()
+	var half_width := ramp.width / 2.0
+	var anchor_offset := ramp.get_anchor_offset(ramp.anchor)
+	var fill_offset := _get_fill_max_offset() * (1.0 - ramp.fill)
+	var positions := {
+		depth_gizmo_id: Vector3(0, height / 2.0, 0) + anchor_offset,
+		width_gizmo_id: Vector3(0, height / 2.0, depth / 2.0) + anchor_offset,
+		height_gizmo_id: Vector3(0, 0, depth / 2.0) + anchor_offset,
+		fill_gizmo_id1: Vector3(-half_width, fill_offset.y, depth - fill_offset.z) + anchor_offset,
+		fill_gizmo_id2: Vector3(half_width, fill_offset.y, depth - fill_offset.z) + anchor_offset,
+	}
+	positions[depth_gizmo_id].z = depth * _get_handle_side(depth_gizmo_id)
+	positions[width_gizmo_id].x = (half_width if _is_width_centered() else ramp.width) * _get_handle_side(width_gizmo_id)
+	positions[height_gizmo_id].y = height * _get_handle_side(height_gizmo_id)
+	return positions
+
+func _get_arrow_visual_length() -> float:
+	return clamp(max(ramp.width, max(ramp.get_true_depth(), ramp.get_true_height())) * 0.2, MIN_ARROW_VISUAL_LENGTH, MAX_ARROW_VISUAL_LENGTH)
+
+func _get_fill_drag_axis() -> Vector3:
+	var axis := _get_fill_max_offset().normalized()
+	axis.z = -axis.z
+	return -axis
+
+func _get_handle_drag_axis(handle_id: int) -> Vector3:
+	return HANDLE_AXES[handle_id] * _get_handle_side(handle_id) if HANDLE_AXES.has(handle_id) else _get_fill_drag_axis()
+
+func _get_current_handle_offset(handle_id: int) -> float:
+	return _get_handle_positions()[handle_id].dot(HANDLE_AXES[handle_id]) if HANDLE_AXES.has(handle_id) else ramp.fill
+
+func is_handle_highlighted(_gizmo: EditorNode3DGizmo, _plugin: ProtoGizmoPlugin, handle_id: int, _secondary: bool) -> bool:
+	return is_editing and debug_gizmo_handler_id == handle_id
+
+func _commit_current_edit(plugin: ProtoGizmoPlugin, handle_id: int, cancel: bool) -> void:
+	var property: StringName = HANDLE_PROPERTIES[handle_id]
+	_clear_edit_state()
+	if cancel or end_value == start_value:
+		if ramp.get(property) != start_value:
+			ramp.set(property, start_value)
+		ramp.update_gizmos()
+		return
+
+	var undo_redo := plugin.undo_redo
+	undo_redo.create_action("Edit ramp %s" % property, 0, ramp, true)
+	undo_redo.add_do_property(ramp, property, end_value)
+	undo_redo.add_undo_property(ramp, property, start_value)
+	undo_redo.commit_action()
 
 func commit_handle(
 	gizmo: EditorNode3DGizmo,
+	plugin: ProtoGizmoPlugin,
 	handle_id: int,
 	secondary: bool,
 	restore: Variant,
 	cancel: bool) -> void:
-	if gizmo.get_node_3d() != ramp:
-		return
-
-	match handle_id:
-		depth_gizmo_id:
-			restore = _get_ramp_depth(start_offset)
-			undo_redo.create_action("Edit ramp depth", 0, ramp, true)
-			undo_redo.add_do_property(ramp, "depth", _get_ramp_depth(end_offset))
-			undo_redo.add_undo_property(ramp, "depth", restore)
-		width_gizmo_id:
-			restore = _get_ramp_width(start_offset)
-			undo_redo.create_action("Edit ramp width", 0, ramp, true)
-			undo_redo.add_do_property(ramp, "width", _get_ramp_width(end_offset))
-			undo_redo.add_undo_property(ramp, "width", restore)
-		height_gizmo_id:
-			restore = _get_ramp_height(start_offset)
-			undo_redo.create_action("Edit ramp height", 0, ramp, true)
-			undo_redo.add_do_property(ramp, "height", _get_ramp_height(end_offset))
-			undo_redo.add_undo_property(ramp, "height", restore)
-		fill_gizmo_id1, fill_gizmo_id2:
-			restore = start_offset
-			undo_redo.create_action("Edit ramp fill", 0, ramp, true)
-			undo_redo.add_do_property(ramp, "fill", end_offset)
-			undo_redo.add_undo_property(ramp, "fill", restore)
-
-	undo_redo.commit_action()
-	is_editing = false
+	if gizmo.get_node_3d() == ramp:
+		commit_arrow_drag(plugin, handle_id, cancel)

@@ -1,30 +1,44 @@
 # AGENTS.md
 
-Guidance for AI agents making changes in this repository.
+ProtoShape is a Godot 4.7 editor plugin in GDScript for fast 3D blockouts: `ProtoRamp`, the path-based `ProtoWall`, and reusable editor gizmos for custom nodes.
 
-## Project Summary
+Users install only `addons/proto_shape/`. Everything it needs must be in that folder and be referenced as `res://addons/proto_shape/...`.
 
-ProtoShape is a Godot 4.x editor plugin for fast 3D prototyping. It adds dynamic CSG-based shapes, currently `ProtoRamp`, and reusable editor gizmo tooling through `ProtoGizmo`, `ProtoGizmoUtils`, and `ProtoGizmoWrapper`.
+## Where things live
 
-The addon lives under `addons/proto_shape/`. Keep plugin resources, preloads, icons, scenes, and `plugin.cfg` paths compatible with Godot's `res://addons/proto_shape/...` layout.
+- `addons/proto_shape/proto_shape.gd`: the plugin; registers node types and forwards viewport input
+- `addons/proto_shape/proto_ramp/`, `proto_wall/`: one folder per shape with its script, gizmo provider, README and examples
+- `addons/proto_shape/proto_gizmo/`: gizmo plugin, projection math, shared provider base and example shapes
+- `addons/proto_shape/proto_gizmo_wrapper/`: signal bridge for nodes without their own provider
+- `addons/proto_shape/examples/power_cell_delivery/`: playable map, the project's main scene
+- `tests/`: regression checks and their runner
+- `release/`: checklist and records per version; not shipped
 
-## Change Principles
+`.gitignore` ignores everything it does not list, so check that a new file outside `addons/proto_shape/`, `tests/` and `release/` is tracked. Commit the `.uid` file of every new script.
 
-- Prefer small, focused changes that preserve existing editor behavior.
-- Follow Godot's GDScript style guide and the local style: tabs for indentation, static typing where practical, and typed signals/properties unless editor-only types would break packaged games.
-- Treat inspector-facing properties, signals, defaults, and `_property_can_revert` / `_property_get_revert` behavior as public API.
-- Keep runtime-safe shape logic separate from editor-only gizmo/plugin logic. Use `Engine.is_editor_hint()` and dynamic typing around `EditorNode3DGizmo`, `EditorNode3DGizmoPlugin`, and related editor classes when needed to avoid export/package issues.
-- Preserve gizmo workflows: handle dragging should update the node, redraw gizmos, support grid snapping, and use `EditorUndoRedoManager` for committed editor changes.
-- Avoid adding broad abstractions unless a feature clearly needs reuse across multiple shapes or gizmos.
+## Verify
 
-## Documentation
+Run `bash tests/run.sh`. It needs Godot 4.7.2 as `godot`, plus `rsync` and `rg`, and works on a copy, so your checkout stays clean. It covers ramp and wall geometry, saving and reloading, duplicating, gizmo drags with undo and cancel, plugin loading, real mouse input in the editor viewport, navigation source geometry, and every example scene.
 
-- Update `README.md` and the relevant `addons/proto_shape/**/README.md` when adding larger features, shapes, gizmos, or user-visible behavior.
-- Keep feature docs understandable but not excessive, and link related files or docs when useful.
-- Put diagrams, sketches, videos, or screenshots in an appropriate local `assets` folder only when they clarify the feature.
+A test can print `PASS` and exit 0 although a script failed to compile. `PASS` together with a `SCRIPT ERROR` or `ERROR:` line is a failure. The runner checks this; when you run one test yourself, read its log. Run it in a copy, because Godot writes files into the project; the runner prints the path of the copy it made:
 
-## Verification
+```sh
+godot --headless --path <copy> --fixed-fps 60 --quit-after 10000 --script res://tests/test_proto_wall.gd
+# tests that have a .tscn run inside the editor
+godot --headless --path <copy> --editor --quit-after 600 res://tests/test_proto_plugin.tscn -- --proto-shape-tests
+```
 
-No automated test suite is documented. If the `godot` command is available, run relevant CLI checks such as `godot --headless --path . --import`, `godot --headless --path . --editor --quit`, and script-specific parse/smoke checks when practical.
+A bug fix gets a check that fails without the fix, in the existing `tests/test_*.gd` of that area.
 
-For code changes, validate in the Godot editor when possible: enable the `ProtoShape` plugin, add affected nodes from the Add Child Node menu, check for script errors, drag gizmo handles, test grid snapping and undo/redo, save/reload affected scenes, and confirm exported/runtime scenes do not depend on editor-only classes. If manual editor regression checks are necessary but cannot be run, clearly tell the user what still needs manual validation.
+When a change affects gizmos, the inspector or plugin loading in a way those tests do not cover, also validate in the Godot editor: enable the plugin, add the node from the Add Child Node menu, drag its handles with and without Ctrl snapping, undo and redo, then save and reload the scene. If you cannot do that, tell the user what still needs a manual check.
+
+## Rules
+
+- Give every export its real default as initial value. The engine uses it to decide what a scene stores and as the revert value; without it, a user's `false` or `0` is lost on reload.
+- Property names, defaults, enum values and signals are public. Scenes saved with a released version must keep loading.
+- Generated children have no owner and keep a readable name prefix: use `add_child(child, true)` when there are several. `duplicate()` copies them, so the copy must find them by that name again.
+- Nothing editor-only reaches a running scene. Scripts that load in games do not name `Editor*` classes, load gizmo code behind `Engine.is_editor_hint()`, and add no helper nodes for picking.
+- Each drag is one undo step, and none when nothing changed. A drag ends on release and is cancelled when its node leaves the tree, which restores the start value. `proto_gizmo_provider.gd` does this; extend it instead of repeating it.
+- Use tabs and static typing.
+
+For a new shape, follow `addons/proto_shape/SHAPE_DEVELOPMENT.md`. When behavior that users see changes, update the README next to the code.
