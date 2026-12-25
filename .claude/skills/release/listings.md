@@ -2,7 +2,7 @@
 
 ProtoShape is listed in two places. Update both for every release, after the version tag exists. Signing in, accepting terms and every Submit need the owner's yes.
 
-- [Asset Store](https://store.godotengine.org/): what Godot 4.7 and later show in the editor ([announcement](https://godotengine.org/article/introducing-the-godot-asset-store/)). ProtoShape is not on it yet.
+- [Asset Store](https://store.godotengine.org/): what Godot 4.7 and later show in the editor ([announcement](https://godotengine.org/article/introducing-the-godot-asset-store/)). The entry is [illyan/protoshape](https://store.godotengine.org/asset/illyan/protoshape/), submitted for its first review on 2026-12-25.
 - [Asset Library, asset 2237](https://godotengine.org/asset-library/asset/2237): what older editors show. Deprecated, no closing date announced.
 
 ## Asset Store
@@ -16,17 +16,19 @@ ProtoShape is listed in two places. Update both for every release, after the ver
 | License text with year and holder in the download, same as in the listing | Guidelines | MIT, in the ZIP |
 | English name, summary and description; not only a link | Guidelines | Below |
 | 16:9 thumbnail | Guidelines | `dist/store-thumbnail.png` |
-| Images at least 1280x720 | [Store team, issue 341](https://github.com/godotengine/godot-asset-store-tracker/issues/341#issuecomment-7160883814) | 1920x1080 |
+| Images at least 1280x720 and at most 600 KB, WebP recommended | [Store team, issue 341](https://github.com/godotengine/godot-asset-store-tracker/issues/341#issuecomment-7160883814) | 1920x1080; convert the PNG first, see the Media tab |
 | 1 to 10 tags, none of them the asset's name | Guidelines, [changelog](https://store.godotengine.org/changelog/) of 2026-09-23 and 2026-10-19 | 6 tags, all in use on the store |
 | Summary of at most 500 characters | [Docs](https://docs.godotengine.org/en/latest/community/asset_store/submitting_to_asset_store.html), picture of the Settings page | Below |
 | AI use must be disclosed | Docs, [help page](https://store.godotengine.org/help/) | Below |
-| At most 1 GB per version | Docs, help page | About 4.5 MB |
+| At most 1 GB per version | Docs, help page | 2.8 MB |
 | No `.git*`, `.github` or system files in the ZIP (recommended) | Guidelines | `build_zip.sh` checks it |
 | Documentation pictures not imported by Godot (recommended) | Docs | `.gdignore` in the two `assets/` folders |
 
-The pages behind the sign-in could not be opened. If a field differs there, the store is right and this sheet is not.
+The texts below are proposals. The live entry has the owner's own name, summary, description, tags and AI note; keep those unless the owner asks for a change.
 
 ### 1. Upload Asset page
+
+Done: the entry exists. For a new version, open its [management dashboard](https://store.godotengine.org/asset/illyan/protoshape/manage/) and go to the Versions tab.
 
 - **Publisher:** the existing one, [`illyan`](https://store.godotengine.org/publisher/illyan/), shown as "Balázs Püspök-Kiss"
 - **Asset Name:**
@@ -38,7 +40,7 @@ ProtoShape - Ramps, Shapes and Gizmos
 - **Asset URL** (can't be changed later):
 
 ```text
-proto-shape
+protoshape
 ```
 
 ### 2. Settings tab
@@ -103,8 +105,8 @@ Generative AI coding assistants were used for version 1.2.0 to write, refactor a
 
 ### 3. Media tab
 
-- **Thumbnail:** `dist/store-thumbnail.png`
-- **Screenshots, featured image, video:** optional, none prepared
+- **Thumbnail:** WebP copy of `dist/store-thumbnail.png`, made with `cwebp -q 92 dist/store-thumbnail.png -o dist/store-thumbnail.webp`. The limit is 600 KB.
+- **Video:** the ProtoRamp video, already set. Featured image and screenshots are optional.
 
 ### 4. Versions tab
 
@@ -115,11 +117,13 @@ Generative AI coding assistants were used for version 1.2.0 to write, refactor a
 - **Stable:** yes
 - **Changelog:** the section of this version in [Changelog.md](../../../Changelog.md)
 
+Reload the page before you upload. Two files can't share a version name and Godot version: to replace one, delete the old file first, which needs the owner's yes.
+
 The store removed the "additional information" field on 2026-12-16.
 
 ### 5. Pricing tab
 
-- **Donation link** (owner's choice; both are in `.github/FUNDING.yml`): `https://ko-fi.com/illyan` or `https://github.com/sponsors/HLCaptain`
+- **Donation link:** `https://ko-fi.com/hlcaptain`. There is room for one link only.
 - **Reviews:** on, unless the owner prefers otherwise
 
 ### 6. Overview tab
