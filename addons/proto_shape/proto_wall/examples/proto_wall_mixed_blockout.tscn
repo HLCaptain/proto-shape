@@ -1,7 +1,195 @@
-[gd_scene load_steps=2 format=3]
+[gd_scene format=3 uid="uid://cii48ciucpku"]
 
-[ext_resource type="Script" path="res://addons/proto_shape/proto_wall/examples/proto_wall_example_setup.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://c3jx7bykg32no" path="res://addons/proto_shape/examples/shared/stage.tscn" id="1_gc6sn"]
+[ext_resource type="Material" uid="uid://cewx6kmnlgyww" path="res://addons/proto_shape/examples/shared/materials/base.tres" id="2_y3hfn"]
+[ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="3_wplqc"]
+[ext_resource type="Material" uid="uid://d4ao1iomj7rjd" path="res://addons/proto_shape/examples/shared/materials/step.tres" id="4_vh4qm"]
+[ext_resource type="Script" uid="uid://db8or7qw1nl65" path="res://addons/proto_shape/proto_wall/proto_wall.gd" id="5_ctwfi"]
+[ext_resource type="Material" uid="uid://bqchskst64qf4" path="res://addons/proto_shape/examples/shared/materials/rail.tres" id="6_t5do6"]
+[ext_resource type="Material" uid="uid://vu11hwcgokkv" path="res://addons/proto_shape/examples/shared/materials/wall.tres" id="7_rboe5"]
+[ext_resource type="PackedScene" uid="uid://c5lur6mh72y1p" path="res://addons/proto_shape/examples/shared/sign.tscn" id="8_jk0ii"]
 
-[node name="ProtoWallMixedBlockout" type="Node3D"]
-script = ExtResource("1")
-example_type = 2
+[sub_resource type="Curve3D" id="Curve3D_7jxhx"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 3, 0, 0, 0, 0, 0, 0, 0, 0, 2.7, 0, 0, 0, 0, 0, 0, 0, 1.8, 0, 0, 0, 0, 0, 0, 0, 0, 1.8, -0.1),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_3fxe2"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.1, 1.8, -1.3, 0, 0, 0, 0, 0, 0, 4.35, 1.8, -1.3, 0, 0, 0, 0, 0, 0, 4.35, 1.8, -2.2, 0, 0, 0, 0, 0, 0, 10.5, 0, -2.2),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="Curve3D_1ohwx"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 4.4, 1.8, -3.8, 0, 0, 0, 0, 0, 0, 10.5, 0, -3.8),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="Curve3D_01t0f"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -3.4, 0, 3.4, 0, 0, 0, 0, 0, 0, -4.4, 0, 3.4, 0, 0, 0, 0, 0, 0, -4.4, 0, 0, 0, 0, 0, 0, 0, 0, 4.4, 0, 0, 0, 0, 0, 0, 0, 0, 4.4, 0, 0.9),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="Curve3D_xad8v"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, -1.6, 0, 1.6, -1.6, 0, -3.8, -1.8, 0, -0.4, 1.6, 0, 0.36, -0.6, 0, 2, 0, 0, 0, 0, 0, 0, 3.4, 0, 2.2),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="Curve3D_hq2ad"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -1.1, 0, 0.6, 0, 0, 0, 0, 0, 0, -1.1, 0, -0.6, 0, 0, 0, 0, 0, 0, 1.1, 0, -0.6),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[node name="ProtoWallMixedBlockout" type="Node3D" unique_id=249362839]
+
+[node name="Stage" parent="." unique_id=378555065 instance=ExtResource("1_gc6sn")]
+
+[node name="Camera3D" type="Camera3D" parent="." unique_id=2097620572]
+transform = Transform3D(0.9888944, -0.06494981, 0.13367653, 0, 0.89945203, 0.43701944, -0.14861996, -0.43216607, 0.88946307, 4.5, 9, 17)
+fov = 31.0
+
+[node name="Terrace" type="CSGBox3D" parent="." unique_id=1548132044]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.9, -3)
+use_collision = true
+size = Vector3(9, 1.8, 3.6)
+material = ExtResource("2_y3hfn")
+
+[node name="Stairs" type="Node3D" parent="." unique_id=1907105124]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, -2.2, 1.8, -1.2)
+script = ExtResource("3_wplqc")
+type = 1
+collisions_enabled = true
+width = 2.0
+height = 0.2
+depth = 0.3
+anchor = 3
+anchor_fixed = true
+fill = 1.0
+material = ExtResource("4_vh4qm")
+calculation = 1
+steps = 9
+
+[node name="Ramp" type="Node3D" parent="." unique_id=132963213]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 4.5, 1.8, -3)
+script = ExtResource("3_wplqc")
+type = 0
+collisions_enabled = true
+width = 1.8
+height = 1.8
+depth = 6.0
+anchor = 3
+anchor_fixed = true
+fill = 0.2
+material = ExtResource("4_vh4qm")
+calculation = 0
+steps = 8
+
+[node name="StairRailRight" type="Path3D" parent="." unique_id=1044095329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, 0, -1.2)
+curve = SubResource("Curve3D_7jxhx")
+script = ExtResource("5_ctwfi")
+style = 1
+material = ExtResource("6_t5do6")
+path_orientation = 1
+height = 1.0
+thickness = 0.1
+rail_thickness = 0.09
+post_spacing = 0.9
+post_width = 0.1
+
+[node name="StairRailLeft" type="Path3D" parent="." unique_id=1803517329]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.3, 0, -1.2)
+curve = SubResource("Curve3D_7jxhx")
+script = ExtResource("5_ctwfi")
+style = 1
+material = ExtResource("6_t5do6")
+path_orientation = 1
+height = 1.0
+thickness = 0.1
+rail_thickness = 0.09
+post_spacing = 0.9
+post_width = 0.1
+
+[node name="TerraceAndRampRail" type="Path3D" parent="." unique_id=1217581623]
+curve = SubResource("Curve3D_3fxe2")
+script = ExtResource("5_ctwfi")
+style = 1
+material = ExtResource("6_t5do6")
+path_orientation = 1
+corner_rounding = 0.15
+height = 1.0
+thickness = 0.1
+rail_thickness = 0.09
+post_spacing = 1.1
+post_width = 0.1
+post_at_start = false
+
+[node name="RampRailFar" type="Path3D" parent="." unique_id=1502212322]
+curve = SubResource("Curve3D_1ohwx")
+script = ExtResource("5_ctwfi")
+style = 1
+material = ExtResource("6_t5do6")
+path_orientation = 1
+height = 1.0
+thickness = 0.1
+rail_thickness = 0.09
+post_spacing = 1.1
+post_width = 0.1
+
+[node name="Parapet" type="Path3D" parent="." unique_id=723853609]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, -4.7)
+curve = SubResource("Curve3D_01t0f")
+script = ExtResource("5_ctwfi")
+material = ExtResource("7_rboe5")
+path_interpolation = 4
+corner_rounding = 0.7
+height = 0.8
+thickness = 0.2
+
+[node name="CourtWall" type="Path3D" parent="." unique_id=2004935021]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.6, 0, 2.6)
+curve = SubResource("Curve3D_xad8v")
+script = ExtResource("5_ctwfi")
+material = ExtResource("7_rboe5")
+path_interpolation = 2
+height = 1.5
+
+[node name="LowCover" type="Path3D" parent="." unique_id=1061534631]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.6, 0, 3)
+curve = SubResource("Curve3D_hq2ad")
+script = ExtResource("5_ctwfi")
+material = ExtResource("7_rboe5")
+corner_rounding = 0.0
+height = 0.9
+thickness = 0.4
+
+[node name="CourtSign" parent="." unique_id=167112089 instance=ExtResource("8_jk0ii")]
+transform = Transform3D(1.28025, 0, 0.22574262, 0, 1.3, 0, -0.22574262, 0, 1.28025, -2.3, 0, 6.8)
+title = "Court wall"
+body = "Bezier curve"
+
+[node name="StairSign" parent="." unique_id=211147812 instance=ExtResource("8_jk0ii")]
+transform = Transform3D(1.4772116, 0, 0.26047227, 0, 1.5, 0, -0.26047227, 0, 1.4772116, 0.6, 0, 0.2)
+title = "Stairs"
+body = "Fixed step size"
+
+[node name="RampSign" parent="." unique_id=713818643 instance=ExtResource("8_jk0ii")]
+transform = Transform3D(1.4854021, 0, -0.20875967, 0, 1.5, 0, 0.20875967, 0, 1.4854021, 7.4, 0, -0.6)
+title = "Ramp"
+body = "Thin slab, fill 0.2"
+
+[node name="LowCoverSign" parent="." unique_id=1140401934 instance=ExtResource("8_jk0ii")]
+transform = Transform3D(1.2968333, 0, 0.09068341, 0, 1.3, 0, -0.09068341, 0, 1.2968333, 4.8, 0, 5.4)
+title = "Low cover"
+body = "Sharp corner"

@@ -1,121 +1,176 @@
 [gd_scene format=3 uid="uid://ce6sn3wha5ldm"]
 
-[ext_resource type="Script" uid="uid://cvtf8vcqg0tk3" path="res://addons/proto_shape/examples/power_cell_delivery/power_cell_delivery.gd" id="1_demo"]
-[ext_resource type="Script" uid="uid://bor8l8poh644b" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="2_character"]
-[ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="3_ramp"]
-[ext_resource type="Script" uid="uid://db8or7qw1nl65" path="res://addons/proto_shape/proto_wall/proto_wall.gd" id="4_wall"]
+[ext_resource type="Script" uid="uid://cvtf8vcqg0tk3" path="res://addons/proto_shape/examples/power_cell_delivery/power_cell_delivery.gd" id="demo"]
+[ext_resource type="Script" uid="uid://bor8l8poh644b" path="res://addons/proto_shape/proto_ramp/example/proto_ramp_example_character.gd" id="character"]
+[ext_resource type="Script" uid="uid://briioihkxilxm" path="res://addons/proto_shape/proto_ramp/proto_ramp.gd" id="ramp"]
+[ext_resource type="Script" uid="uid://db8or7qw1nl65" path="res://addons/proto_shape/proto_wall/proto_wall.gd" id="wall_shape"]
+[ext_resource type="PackedScene" uid="uid://c3jx7bykg32no" path="res://addons/proto_shape/examples/shared/stage.tscn" id="stage"]
+[ext_resource type="PackedScene" uid="uid://c5lur6mh72y1p" path="res://addons/proto_shape/examples/shared/sign.tscn" id="sign"]
+[ext_resource type="Material" uid="uid://d4ao1iomj7rjd" path="res://addons/proto_shape/examples/shared/materials/step.tres" id="step"]
+[ext_resource type="Material" uid="uid://vu11hwcgokkv" path="res://addons/proto_shape/examples/shared/materials/wall.tres" id="wall"]
+[ext_resource type="Material" uid="uid://bqchskst64qf4" path="res://addons/proto_shape/examples/shared/materials/rail.tres" id="rail"]
+[ext_resource type="Material" uid="uid://cewx6kmnlgyww" path="res://addons/proto_shape/examples/shared/materials/base.tres" id="base"]
+[ext_resource type="Material" uid="uid://5hoi4imjy7cj" path="res://addons/proto_shape/examples/shared/materials/ink.tres" id="ink"]
+[ext_resource type="Material" uid="uid://6b2rxq6f478h" path="res://addons/proto_shape/examples/shared/materials/glow.tres" id="glow"]
 
-[sub_resource type="PhysicalSkyMaterial" id="SkyMaterial"]
-turbidity = 1.6
-sun_disk_scale = 4.0
-energy_multiplier = 1.25
-
-[sub_resource type="Sky" id="Sky"]
-sky_material = SubResource("SkyMaterial")
-
-[sub_resource type="Environment" id="Environment"]
-background_mode = 2
-sky = SubResource("Sky")
-ambient_light_source = 3
-ambient_light_color = Color(0.470588, 0.603922, 0.8, 1)
-ambient_light_energy = 0.55
-reflected_light_source = 2
-tonemap_mode = 2
-glow_enabled = true
-
-[sub_resource type="StandardMaterial3D" id="Material_ground"]
-albedo_color = Color(0.105882, 0.145098, 0.2, 1)
-roughness = 0.92
-
-[sub_resource type="Curve3D" id="Curve_perimeter"]
+[sub_resource type="Curve3D" id="RelayRingCurve"]
+closed = true
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -9, 0, 12, 0, 0, 0, 0, 0, 0, -9, 0, -11, 0, 0, 0, 0, 0, 0, 9, 0, -11, 0, 0, 0, 0, 0, 0, 9, 0, 12),
+"points": PackedVector3Array(0, 0, -1.105, 0, 0, 1.105, 2, 0, 0, 1.105, 0, 0, -1.105, 0, 0, 0, 0, 2, 0, 0, 1.105, 0, 0, -1.105, -2, 0, 0, -1.105, 0, 0, 1.105, 0, 0, 0, 0, -2),
 "tilts": PackedFloat32Array(0, 0, 0, 0)
 }
 point_count = 4
 
-[sub_resource type="StandardMaterial3D" id="Material_wall"]
-albedo_color = Color(0.443137, 0.513726, 0.596078, 1)
-roughness = 0.78
-
-[sub_resource type="Curve3D" id="Curve_terminal_guide"]
+[sub_resource type="Curve3D" id="FeedPipeCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 3.2, 0, 11.2, 0, 0, 0, 0, 0, 0, 3.2, 0, 7.2, 0, 0, 0, 0, 0, 0, 6.8, 0, 7.2),
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.3, 0, 0, 0, 0, 0, 0, 0, 0, 1.3, 0, 10.5, 0, 0, 0, 0, 0, 0, 0.6, 0, 10.5),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="AisleKerbCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.2, -3.3),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="BoxMesh" id="TerminalBandMesh"]
+size = Vector3(0.9, 0.14, 0.9)
+
+[sub_resource type="CylinderShape3D" id="TerminalAreaShape"]
+radius = 3.6
+
+[sub_resource type="Curve3D" id="TerraceFenceCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -9, 0, 0, 0, 0, 0, 0, 3, 0, -9),
 "tilts": PackedFloat32Array(0, 0, 0)
 }
 point_count = 3
 
-[sub_resource type="StandardMaterial3D" id="Material_dark"]
-albedo_color = Color(0.0588235, 0.0823529, 0.117647, 1)
-metallic = 0.45
-roughness = 0.38
-
-[sub_resource type="StandardMaterial3D" id="Material_terminal_inactive"]
-albedo_color = Color(0.913725, 0.501961, 0.156863, 1)
-emission_enabled = true
-emission = Color(0.8, 0.25098, 0.0470588, 1)
-emission_energy_multiplier = 1.8
-
-[sub_resource type="BoxMesh" id="TerminalLightMesh"]
-size = Vector3(0.75, 0.35, 0.2)
-
-[sub_resource type="StandardMaterial3D" id="Material_terminal_active"]
-albedo_color = Color(0.486275, 1, 0.541176, 1)
-emission_enabled = true
-emission = Color(0.25098, 1, 0.356863, 1)
-emission_energy_multiplier = 3.0
-
-[sub_resource type="BoxShape3D" id="TerminalAreaShape"]
-size = Vector3(3, 2, 3)
-
-[sub_resource type="StandardMaterial3D" id="Material_ramp"]
-albedo_color = Color(0.898039, 0.603922, 0.227451, 1)
-metallic = 0.1
-roughness = 0.58
-
-[sub_resource type="Curve3D" id="Curve_curvewalk_left"]
+[sub_resource type="Curve3D" id="OuterHandrailCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, -6.8, 2, 1, 0, 0, 0, 0, 0, 0, -6.8, 2, -4, 0, 0, 0, 0, 0, 0, -6.69559, 2, -9.206155, 0, 0, 0, 0, 0, 0, 2.6450648, 2, -9.2, 0, 0, 0, 0, 0, 0, 3.3363008, 2, -8.8, 0, 0, 0, 0, 0, 0, 6.9, 2, -8.8, 0, 0, 0, 0, 0, 0, 6.9, 2, -6, 0, 0, 0, 0, 0, 0, 6.9, 0, 0),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 1.2, 0, 0, 0, 0, 0, 0, 0, 5.92, 1.2, 0, 0, 0, 0, 0, 0, 0, 5.92, 1.2, -4.04),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
 }
-point_count = 8
+point_count = 4
 
-[sub_resource type="StandardMaterial3D" id="Material_rail"]
-albedo_color = Color(0.184314, 0.717647, 0.666667, 1)
-metallic = 0.25
-roughness = 0.42
-
-[sub_resource type="Curve3D" id="Curve_curvewalk_right"]
+[sub_resource type="Curve3D" id="InnerHandrailCurve"]
 _data = {
-"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 3.5, 0, 6, 0, 0, 0, 0, 0, 0, 3.35, 2, 1, 0, 0, 0, 0, 0, 0, 3.35, 2, -6.4, 0, 0, 0, 0, 0, 0, 4, 2, -6.4, 0, 0, 0, 0, 0, 0, 4, 2, -6, 0, 0, 0, 0, 0, 0, 4, 0, 0),
-"tilts": PackedFloat32Array(0, 0, 0, 0, 0, 0)
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -4, 1.2, 0, 0, 0, 0, 0, 0, 0, -5.72, 1.2, 0, 0, 0, 0, 0, 0, 0, -5.72, 1.2, -1.64),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
 }
-point_count = 6
+point_count = 4
 
-[sub_resource type="StandardMaterial3D" id="Material_cell"]
-albedo_color = Color(0.333333, 0.909804, 1, 1)
-metallic = 0.35
-roughness = 0.2
-emission_enabled = true
-emission = Color(0.188235, 0.752941, 1, 1)
-emission_energy_multiplier = 3.5
+[sub_resource type="Curve3D" id="CellWallCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 5.2, 0, 1.2, 0, 0, 0, 0, 0, -2.32, 5.2, 0, 0, 2.87, 0, 0, -2.87, 0, 0, 0, 0, -4.2, 0, 0, -2.32, 0, 0, 0, -5.2, 0, 0, 0, 0, 0, 0, 0, 0, -5.2, 0, 1.2),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="ParapetBackCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0.05, 0, 0, 0, 0, 0, 0, 0, 0, -4.3, 0, 0, 0, 0, 0, 0, -20, 0, -4.3, 0, 0, 0, 0, 0, 0, -20, 0, 6.2, 0, 0, 0, 0, 0, 0, -15.2, 0, 6.2),
+"tilts": PackedFloat32Array(0, 0, 0, 0, 0)
+}
+point_count = 5
+
+[sub_resource type="Curve3D" id="ParapetMiddleCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1.4, 0, 0),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="ParapetFrontCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, 0, 0, 0, 0, 0, 0, 0, 10, 0, -3.3),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [sub_resource type="CylinderMesh" id="CellMesh"]
-material = SubResource("Material_cell")
+material = ExtResource("glow")
+top_radius = 0.17
+bottom_radius = 0.17
+height = 0.46
+radial_segments = 32
+
+[sub_resource type="CylinderMesh" id="CellCap"]
+material = ExtResource("ink")
 top_radius = 0.2
 bottom_radius = 0.2
-height = 0.55
-radial_segments = 24
+height = 0.08
+radial_segments = 32
 
-[sub_resource type="SphereShape3D" id="PickupShape"]
-radius = 1.25
+[sub_resource type="StandardMaterial3D" id="GoalBeamMaterial"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.35, 0.9, 0.95, 0.45)
+
+[sub_resource type="CylinderMesh" id="GoalBeamMesh"]
+material = SubResource("GoalBeamMaterial")
+top_radius = 0.06
+bottom_radius = 0.06
+height = 3.2
+radial_segments = 16
+cap_top = false
+cap_bottom = false
+
+[sub_resource type="CylinderShape3D" id="PowerCellPickupAreaShape"]
+height = 2.4
+radius = 1.8
+
+[sub_resource type="Curve3D" id="RoadPathCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 8, 3.6, -10, 0, 0, 0, 3.314, -0.502, 0, 9, 3.445, -10, 0, 0.502, -3.314, 0, 0, 0, 15, 2.017, -4, 0, 0, 0, 0, 0, 0, 15, 0, 9),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+up_vector_enabled = false
+
+[sub_resource type="Curve3D" id="InnerRailCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5.6, -0.869, 0, 0, 0, 0, 0, 0, 0, 5.6, -3.6, 17.6),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
+
+[sub_resource type="Curve3D" id="OuterWallCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4.032, -0.502, 0, 1.2, -0.155, 0, 0, 0.502, -4.032, 0, 0, 0, 8.5, -1.583, 7.3, 0, 0, 0, 0, 0, 0, 8.5, -2.11, 10.7),
+"tilts": PackedFloat32Array(0, 0, 0, 0)
+}
+point_count = 4
+
+[sub_resource type="Curve3D" id="OuterRailCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, -1.42, 9.15),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="CoverStraightCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.4),
+"tilts": PackedFloat32Array(0, 0)
+}
+point_count = 2
+
+[sub_resource type="Curve3D" id="CoverBentCurve"]
+_data = {
+"points": PackedVector3Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2.6, 0, 0, 0, 0, 0, 0, -2.4, 0, 2.6),
+"tilts": PackedFloat32Array(0, 0, 0)
+}
+point_count = 3
 
 [sub_resource type="CapsuleShape3D" id="PlayerShape"]
 radius = 0.25
 height = 1.0
 
 [sub_resource type="CapsuleMesh" id="PlayerMesh"]
-material = SubResource("Material_wall")
+material = ExtResource("ink")
 radius = 0.25
 height = 1.0
 radial_segments = 24
@@ -126,73 +181,85 @@ content_margin_left = 16.0
 content_margin_top = 10.0
 content_margin_right = 16.0
 content_margin_bottom = 10.0
-bg_color = Color(0.025, 0.04, 0.065, 0.82)
+bg_color = Color(0.15, 0.17, 0.2, 0.85)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_right = 6
+corner_radius_bottom_left = 6
 
 [node name="PowerCellDelivery" type="Node3D" unique_id=1297147462]
-script = ExtResource("1_demo")
+script = ExtResource("demo")
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=795707716]
-environment = SubResource("Environment")
-
-[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1505311301]
-transform = Transform3D(0.8525245, 0.409435, -0.32490763, 0, 0.62161, 0.7833269, 0.52268726, -0.66780543, 0.52993774, 0, 0, 0)
-light_energy = 1.2
-shadow_enabled = true
+[node name="Stage" parent="." unique_id=378555065 instance=ExtResource("stage")]
 
 [node name="MapGeometry" type="Node3D" parent="." unique_id=1159591847]
 
-[node name="Ground" type="CSGBox3D" parent="MapGeometry" unique_id=1054398752]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.25, 0.5)
+[node name="Base" type="Node3D" parent="MapGeometry" unique_id=1875464041]
+
+[node name="Terrace" type="CSGBox3D" parent="MapGeometry/Base" unique_id=818794848]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 0.6, -0.5)
 use_collision = true
-size = Vector3(20, 0.5, 27)
-material = SubResource("Material_ground")
+size = Vector3(23, 1.2, 9)
+material = ExtResource("base")
 
-[node name="RelayYard" type="Node3D" parent="MapGeometry" unique_id=1124976106]
+[node name="Deck" type="CSGBox3D" parent="MapGeometry/Base" unique_id=1005641326]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.8, -10.25)
+use_collision = true
+size = Vector3(20, 3.6, 10.5)
+material = ExtResource("base")
 
-[node name="PerimeterWall" type="Path3D" parent="MapGeometry/RelayYard" unique_id=870010195]
-curve = SubResource("Curve_perimeter")
-script = ExtResource("4_wall")
-material = SubResource("Material_wall")
+[node name="RelayYard" type="Node3D" parent="MapGeometry" unique_id=1571793485]
+
+[node name="RelayRing" type="Path3D" parent="MapGeometry/RelayYard" unique_id=1819823584]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 12.5)
+curve = SubResource("RelayRingCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
 path_orientation = 1
-path_interpolation = 9
-height = 1.6
-thickness = 0.24
+path_interpolation = 2
+height = 0.6
+thickness = 0.35
 
-[node name="TerminalGuideWall" type="Path3D" parent="MapGeometry/RelayYard" unique_id=308212482]
-curve = SubResource("Curve_terminal_guide")
-script = ExtResource("4_wall")
-material = SubResource("Material_wall")
-side = 2
+[node name="FeedPipe" type="Path3D" parent="MapGeometry/RelayYard" unique_id=188472496]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.9, 0, 2)
+curve = SubResource("FeedPipeCurve")
+script = ExtResource("wall_shape")
+style = 1
+material = ExtResource("rail")
 path_orientation = 1
-path_interpolation = 9
-height = 0.75
-thickness = 0.22
+path_interpolation = 4
+corner_rounding = 0.6
+height = 0.2
+thickness = 0.2
+rail_count = 1
+rail_thickness = 0.2
+post_enabled = false
 
 [node name="RelayTerminal" type="Node3D" parent="MapGeometry/RelayYard" unique_id=836034082]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.4, 0, 9.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6.5, 0, 12.5)
 
 [node name="Body" type="CSGBox3D" parent="MapGeometry/RelayYard/RelayTerminal" unique_id=1152586335]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.65, 0)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.75, 0)
 use_collision = true
-size = Vector3(1.6, 1.3, 1.2)
-material = SubResource("Material_dark")
+size = Vector3(0.8, 1.5, 0.8)
+material = ExtResource("ink")
 
 [node name="InactiveTerminal" type="MeshInstance3D" parent="MapGeometry/RelayYard/RelayTerminal" unique_id=1806784482]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.61)
-material_override = SubResource("Material_terminal_inactive")
-mesh = SubResource("TerminalLightMesh")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
+material_override = ExtResource("wall")
+mesh = SubResource("TerminalBandMesh")
 
 [node name="ActiveTerminal" type="MeshInstance3D" parent="MapGeometry/RelayYard/RelayTerminal" unique_id=762911815]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 0.62)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.25, 0)
 visible = false
-material_override = SubResource("Material_terminal_active")
-mesh = SubResource("TerminalLightMesh")
+material_override = ExtResource("glow")
+mesh = SubResource("TerminalBandMesh")
 
 [node name="TerminalSocket" type="Node3D" parent="MapGeometry/RelayYard/RelayTerminal" unique_id=2090472621]
 unique_name_in_owner = true
-transform = Transform3D(-3.6199901e-06, -1, 0, 1, -3.6199901e-06, 0, 0, 0, 1, 0, 0.72, 0.72)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.8, 0)
 
 [node name="TerminalArea" type="Area3D" parent="MapGeometry/RelayYard/RelayTerminal" unique_id=1221460018]
 unique_name_in_owner = true
@@ -201,129 +268,445 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MapGeometry/RelayYard/RelayTerminal/TerminalArea" unique_id=277346201]
 shape = SubResource("TerminalAreaShape")
 
-[node name="TwinRise" type="Node3D" parent="MapGeometry" unique_id=610333801]
+[node name="Sign" parent="MapGeometry/RelayYard" unique_id=696474140 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.65, 0, 13)
+title = "Round wall"
+body = "Close the curve"
+max_width = 1.2
 
-[node name="CargoRamp" type="Node3D" parent="MapGeometry/TwinRise" unique_id=2018622795]
-transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, -2.2, 0, 6)
-script = ExtResource("3_ramp")
-type = 0
-collisions_enabled = true
-width = 3.2
-height = 2.0
-depth = 5.0
-anchor = 0
-anchor_fixed = true
-fill = 0.25
-material = SubResource("Material_ramp")
-calculation = 0
-steps = 8
+[node name="SignPipe" parent="MapGeometry/RelayYard" unique_id=1290447316 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 11, 0, 6.6)
+title = "Pipe"
+body = "1 rail, no posts"
+max_width = 1.3
 
-[node name="MaintenanceStairs" type="Node3D" parent="MapGeometry/TwinRise" unique_id=1280844107]
-transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 2.2, 0, 6)
-script = ExtResource("3_ramp")
+[node name="Seats" type="Node3D" parent="MapGeometry" unique_id=153124232]
+
+[node name="SeatsWest" type="Node3D" parent="MapGeometry/Seats" unique_id=2098671333]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -12.9, 0, 7.2)
+script = ExtResource("ramp")
 type = 1
-collisions_enabled = true
-width = 2.6
-height = 2.0
-depth = 5.0
-anchor = 0
-anchor_fixed = true
-fill = 1.0
-material = SubResource("Material_ramp")
-calculation = 0
+width = 3.0
+height = 1.2
+depth = 3.2
+material = ExtResource("step")
+steps = 5
+
+[node name="Aisle" type="Node3D" parent="MapGeometry/Seats" unique_id=63318997]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -10.4, 0, 7.2)
+script = ExtResource("ramp")
+type = 1
+width = 2.0
+height = 1.2
+depth = 3.2
+material = ExtResource("step")
+steps = 10
+
+[node name="SeatsEast" type="Node3D" parent="MapGeometry/Seats" unique_id=601382029]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -7.9, 0, 7.2)
+script = ExtResource("ramp")
+type = 1
+width = 3.0
+height = 1.2
+depth = 3.2
+material = ExtResource("step")
+steps = 5
+
+[node name="AisleKerbWest" type="Path3D" parent="MapGeometry/Seats" unique_id=734418205]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11.4, 0, 7.3)
+curve = SubResource("AisleKerbCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+path_orientation = 1
+path_interpolation = 9
+height = 0.4
+thickness = 0.16
+
+[node name="AisleKerbEast" type="Path3D" parent="MapGeometry/Seats" unique_id=1618820947]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9.4, 0, 7.3)
+curve = SubResource("AisleKerbCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+path_orientation = 1
+path_interpolation = 9
+height = 0.4
+thickness = 0.16
+
+[node name="Sign" parent="MapGeometry/Seats" unique_id=2036573938 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -5.2, 0, 7.5)
+title = "Seats: 5 steps"
+body = "Aisle: 10 steps"
+
+[node name="Plaza" type="Node3D" parent="MapGeometry" unique_id=1377213503]
+
+[node name="PlazaSteps" type="Node3D" parent="MapGeometry/Plaza" unique_id=1506442766]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 7.6)
+script = ExtResource("ramp")
+type = 1
+width = 7.6
+height = 1.2
+depth = 3.6
+material = ExtResource("step")
+steps = 6
+
+[node name="PlazaRamp" type="Node3D" parent="MapGeometry/Plaza" unique_id=1968713084]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 6.6, 0, 8.8)
+script = ExtResource("ramp")
+width = 2.8
+height = 1.2
+depth = 4.8
+fill = 0.25
+material = ExtResource("step")
 steps = 8
 
-[node name="Curvewalk" type="Node3D" parent="MapGeometry" unique_id=213650193]
+[node name="Sign" parent="MapGeometry/Plaza" unique_id=324994715 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.4, 0, 8)
+title = "Wide steps"
+body = "Or a ramp"
+max_width = 1.3
 
-[node name="ElevatedDeck" type="CSGBox3D" parent="MapGeometry/Curvewalk" unique_id=854353515]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.75, 1.75, -4.2)
+[node name="Skyline" type="Node3D" parent="MapGeometry" unique_id=229242489]
+
+[node name="Flight4" type="Node3D" parent="MapGeometry/Skyline" unique_id=912095902]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -11, 1.2, -1.4)
+script = ExtResource("ramp")
+type = 1
+width = 2.0
+height = 0.2
+depth = 0.3
+material = ExtResource("step")
+calculation = 1
+steps = 4
+
+[node name="Flight8" type="Node3D" parent="MapGeometry/Skyline" unique_id=1087075620]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -8.6, 1.2, -1.4)
+script = ExtResource("ramp")
+type = 1
+width = 2.0
+height = 0.2
+depth = 0.3
+material = ExtResource("step")
+calculation = 1
+steps = 8
+
+[node name="Flight12" type="Node3D" parent="MapGeometry/Skyline" unique_id=1526567622]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -6.2, 1.2, -1.4)
+script = ExtResource("ramp")
+type = 1
+width = 2.0
+height = 0.2
+depth = 0.3
+material = ExtResource("step")
+calculation = 1
+steps = 12
+
+[node name="PodiumLow" type="CSGBox3D" parent="MapGeometry/Skyline" unique_id=1724409342]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -11, 1.6, -3.8)
 use_collision = true
-size = Vector3(10.5, 0.5, 10.4)
-material = SubResource("Material_ground")
+size = Vector3(2, 0.8, 2.4)
+material = ExtResource("base")
 
-[node name="LeftCurvewalkRail" type="Path3D" parent="MapGeometry/Curvewalk" unique_id=1868319480]
-curve = SubResource("Curve_curvewalk_left")
-script = ExtResource("4_wall")
-style = 1
-material = SubResource("Material_rail")
-path_orientation = 1
-height = 1.1
-thickness = 0.16
-rail_thickness = 0.1
-lower_rail_height = 0.42
-post_spacing = 1.4
-post_width = 0.16
-
-[node name="RightCurvewalkRail" type="Path3D" parent="MapGeometry/Curvewalk" unique_id=593287359]
-curve = SubResource("Curve_curvewalk_right")
-script = ExtResource("4_wall")
-style = 1
-material = SubResource("Material_rail")
-path_orientation = 1
-height = 1.1
-thickness = 0.16
-rail_thickness = 0.1
-lower_rail_height = 0.42
-post_spacing = 1.4
-post_width = 0.16
-
-[node name="CellOverlook" type="Node3D" parent="MapGeometry" unique_id=1145301372]
-
-[node name="ReturnLanding" type="CSGBox3D" parent="MapGeometry/CellOverlook" unique_id=699004210]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.25, 1.75, -7.5)
+[node name="PodiumHigh" type="CSGBox3D" parent="MapGeometry/Skyline" unique_id=620915356]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8.6, 2, -4.4)
 use_collision = true
-size = Vector3(3.5, 0.5, 3)
-material = SubResource("Material_ground")
+size = Vector3(2, 1.6, 1.2)
+material = ExtResource("base")
+
+[node name="TerraceFence" type="Path3D" parent="MapGeometry/Skyline" unique_id=740849619]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15, 1.2, 4)
+curve = SubResource("TerraceFenceCurve")
+script = ExtResource("wall_shape")
+style = 1
+material = ExtResource("rail")
+side = 2
+path_orientation = 1
+path_interpolation = 9
+height = 1.1
+thickness = 0.1
+rail_count = 3
+rail_thickness = 0.08
+lower_rail_height = 0.3
+post_placement = 1
+post_count = 9
+post_width = 0.12
+
+[node name="Sign" parent="MapGeometry/Skyline" unique_id=848925575 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, -13.1, 1.2, -1)
+title = "Same step"
+body = "4, 8, 12 steps"
+
+[node name="Switchback" type="Node3D" parent="MapGeometry" unique_id=1981178912]
+
+[node name="LowerFlight" type="Node3D" parent="MapGeometry/Switchback" unique_id=2086155646]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, -2, 1.2, -1.7)
+script = ExtResource("ramp")
+type = 1
+width = 1.8
+height = 1.2
+depth = 4.0
+material = ExtResource("step")
+steps = 8
+
+[node name="UpperFlight" type="Node3D" parent="MapGeometry/Switchback" unique_id=1026451777]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 2, 2.4, -4.1)
+script = ExtResource("ramp")
+type = 1
+width = 1.8
+height = 1.2
+depth = 4.0
+fill = 0.25
+material = ExtResource("step")
+steps = 8
+
+[node name="HalfLanding" type="CSGBox3D" parent="MapGeometry/Switchback" unique_id=142891599]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, 1.8, -2.9)
+use_collision = true
+size = Vector3(2, 1.2, 4.2)
+material = ExtResource("base")
+
+[node name="TopLanding" type="CSGBox3D" parent="MapGeometry/Switchback" unique_id=323738946]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 3.45, -4.1)
+use_collision = true
+size = Vector3(1.8, 0.3, 1.8)
+material = ExtResource("base")
+
+[node name="OuterHandrail" type="Path3D" parent="MapGeometry/Switchback" unique_id=1523971897]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 1.2, -0.88)
+curve = SubResource("OuterHandrailCurve")
+script = ExtResource("wall_shape")
+style = 1
+material = ExtResource("rail")
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+thickness = 0.1
+rail_thickness = 0.08
+lower_rail_height = 0.42
+post_spacing = 1.2
+post_width = 0.1
+
+[node name="InnerHandrail" type="Path3D" parent="MapGeometry/Switchback" unique_id=1753314993]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2, 2.4, -3.28)
+curve = SubResource("InnerHandrailCurve")
+script = ExtResource("wall_shape")
+style = 1
+material = ExtResource("rail")
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+thickness = 0.1
+rail_thickness = 0.08
+lower_rail_height = 0.42
+post_spacing = 1.2
+post_width = 0.1
+
+[node name="Sign" parent="MapGeometry/Switchback" unique_id=1398919720 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 4.9, 1.2, -0.6)
+title = "Two flights"
+body = "The rails follow"
+
+[node name="CellOverlook" type="Node3D" parent="MapGeometry" unique_id=476306016]
+
+[node name="CellWall" type="Path3D" parent="MapGeometry/CellOverlook" unique_id=1878334590]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 3.6, -10.5)
+curve = SubResource("CellWallCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+path_orientation = 1
+path_interpolation = 2
+height = 3.0
+thickness = 0.35
+
+[node name="ParapetBack" type="Path3D" parent="MapGeometry/CellOverlook" unique_id=89275889]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.6, -11.2)
+curve = SubResource("ParapetBackCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+side = 1
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+
+[node name="ParapetMiddle" type="Path3D" parent="MapGeometry/CellOverlook" unique_id=1273614168]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.2, 3.6, -5)
+curve = SubResource("ParapetMiddleCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+side = 1
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+
+[node name="ParapetFront" type="Path3D" parent="MapGeometry/CellOverlook" unique_id=909976728]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2, 3.6, -5)
+curve = SubResource("ParapetFrontCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+side = 1
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+
+[node name="Pedestal" type="CSGBox3D" parent="MapGeometry/CellOverlook" unique_id=430488132]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 4.35, -10.5)
+use_collision = true
+size = Vector3(0.8, 1.5, 0.8)
+material = ExtResource("ink")
 
 [node name="PowerCell" type="Node3D" parent="MapGeometry/CellOverlook" unique_id=798539476]
 unique_name_in_owner = true
-transform = Transform3D(-3.6199901e-06, -1, 0, 1, -3.6199901e-06, 0, 0, 0, 1, -1, 3.02, -4)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 5.4, -10.5)
 
 [node name="Visual" type="MeshInstance3D" parent="MapGeometry/CellOverlook/PowerCell" unique_id=728364985]
-transform = Transform3D(-4.3711452e-08, -1, 0, 1, -4.3711452e-08, 0, 0, 0, 1, 0.07500005, 3.277819e-09, 0)
 mesh = SubResource("CellMesh")
+
+[node name="CapTop" type="MeshInstance3D" parent="MapGeometry/CellOverlook/PowerCell/Visual" unique_id=104742888]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.26, 0)
+mesh = SubResource("CellCap")
+
+[node name="CapBottom" type="MeshInstance3D" parent="MapGeometry/CellOverlook/PowerCell/Visual" unique_id=156604313]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.26, 0)
+mesh = SubResource("CellCap")
 
 [node name="Glow" type="OmniLight3D" parent="MapGeometry/CellOverlook/PowerCell" unique_id=445002096]
 light_color = Color(0.333333, 0.909804, 1, 1)
-light_energy = 2.4
+light_energy = 0.8
 omni_range = 3.5
 
 [node name="PowerCellPickupArea" type="Area3D" parent="MapGeometry/CellOverlook/PowerCell" unique_id=478657405]
 unique_name_in_owner = true
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="MapGeometry/CellOverlook/PowerCell/PowerCellPickupArea" unique_id=946170582]
-shape = SubResource("PickupShape")
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.6, 0)
+shape = SubResource("PowerCellPickupAreaShape")
 
-[node name="HollowReturn" type="Node3D" parent="MapGeometry" unique_id=1833156295]
+[node name="Sign" parent="MapGeometry/CellOverlook" unique_id=1764721682 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 3.6, 3.6, -9.8)
+title = "Curved wall"
+body = "Bezier handles"
 
-[node name="HollowReturnRamp" type="Node3D" parent="MapGeometry/HollowReturn" unique_id=979047057]
-transform = Transform3D(-1, 0, 2.5351817e-06, 0, 1, 0, -2.5351817e-06, 0, -1, 5.5, 0, 0)
-script = ExtResource("3_ramp")
-type = 0
-collisions_enabled = true
-width = 3.0
-height = 2.0
-depth = 6.0
-anchor = 0
-anchor_fixed = true
-fill = 0.2502317236744306
-material = SubResource("Material_ramp")
-calculation = 0
-steps = 8
+[node name="HillRoad" type="Node3D" parent="MapGeometry" unique_id=1718650509]
+
+[node name="RoadPath" type="Path3D" parent="MapGeometry/HillRoad" unique_id=118798028]
+curve = SubResource("RoadPathCurve")
+
+[node name="RoadBed" type="CSGPolygon3D" parent="MapGeometry/HillRoad" unique_id=6397371]
+use_collision = true
+polygon = PackedVector2Array(-1.5, -4, -1.5, 0, 1.5, 0, 1.5, -4)
+mode = 2
+path_node = NodePath("../RoadPath")
+path_interval_type = 0
+path_interval = 0.5
+path_simplify_angle = 0.0
+path_rotation = 1
+path_rotation_accurate = false
+path_local = true
+path_continuous_u = true
+path_u_distance = 1.0
+path_joined = false
+material = ExtResource("base")
+
+[node name="InnerRail" type="Path3D" parent="MapGeometry/HillRoad" unique_id=943098224]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 3.6, -8.6)
+curve = SubResource("InnerRailCurve")
+script = ExtResource("wall_shape")
+style = 1
+material = ExtResource("rail")
+path_orientation = 1
+path_interpolation = 6
+corner_rounding = 0.82
+corner_angle_step = 6.0
+height = 0.9
+thickness = 0.1
+rail_thickness = 0.08
+lower_rail_height = 0.42
+post_width = 0.1
+
+[node name="OuterWall" type="Path3D" parent="MapGeometry/HillRoad" unique_id=1854669300]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 7.8, 3.3, -11.3)
+curve = SubResource("OuterWallCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+path_orientation = 1
+path_interpolation = 2
+height = 1.2
+thickness = 0.3
+
+[node name="OuterRail" type="Path3D" parent="MapGeometry/HillRoad" unique_id=471496801]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.4, 1.42, -0.15)
+curve = SubResource("OuterRailCurve")
+script = ExtResource("wall_shape")
+style = 1
+material = ExtResource("rail")
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+thickness = 0.1
+rail_thickness = 0.08
+lower_rail_height = 0.42
+post_width = 0.1
+
+[node name="Sign" parent="MapGeometry/HillRoad" unique_id=1151846421 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 17.6, 0, 9.4)
+title = "Hill road"
+body = "Rail and wall climb"
+
+[node name="SignTop" parent="MapGeometry/HillRoad" unique_id=203191304 instance=ExtResource("sign")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 6.9, 3.6, -7.4)
+title = "Hill road"
+body = "Rail and wall climb"
+
+[node name="CoverYard" type="Node3D" parent="MapGeometry" unique_id=398780891]
+
+[node name="CoverStraight" type="Path3D" parent="MapGeometry/CoverYard" unique_id=42263691]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.4, 0, 9.2)
+curve = SubResource("CoverStraightCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+path_orientation = 1
+path_interpolation = 9
+height = 0.9
+thickness = 0.4
+
+[node name="CoverBent" type="Path3D" parent="MapGeometry/CoverYard" unique_id=1006464158]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.6, 0, 12.4)
+curve = SubResource("CoverBentCurve")
+script = ExtResource("wall_shape")
+material = ExtResource("wall")
+path_orientation = 1
+path_interpolation = 4
+corner_rounding = 0.4
+height = 0.9
+thickness = 0.4
+
+[node name="Sign" parent="MapGeometry/CoverYard" unique_id=786359548 instance=ExtResource("sign")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, -0, 0, 1, 14.3, 0, 15.2)
+title = "Low cover"
+body = "Height 0.9"
+
+[node name="GoalBeam" type="Node3D" parent="." unique_id=1405573618]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.9, 5.4, -10.5)
+
+[node name="Mesh" type="MeshInstance3D" parent="GoalBeam" unique_id=527906481]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.95, 0)
+cast_shadow = 0
+mesh = SubResource("GoalBeamMesh")
 
 [node name="Player" type="CharacterBody3D" parent="." unique_id=684963982]
 unique_name_in_owner = true
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 10)
-script = ExtResource("2_character")
+transform = Transform3D(0.9612617, -0, -0.2756374, 0, 1, -0, 0.2756374, 0, 0.9612617, -1.4, 0.5, 13.9)
+script = ExtResource("character")
 
 [node name="CameraPivot" type="Node3D" parent="Player" unique_id=475343268]
-transform = Transform3D(1, 0, 0, 0, 0.96592593, 0.2588187, 0, -0.2588187, 0.96592593, 0, 0.5, 0)
+transform = Transform3D(1, -0, 0, 0, 0.9723699, 0.2334454, -0, -0.2334454, 0.9723699, 0, 0.9, 0)
 
 [node name="SpringArm3D" type="SpringArm3D" parent="Player/CameraPivot" unique_id=1162410615]
-spring_length = 4.5
+spring_length = 5.5
 margin = 0.1
 
 [node name="Camera3D" type="Camera3D" parent="Player/CameraPivot/SpringArm3D" unique_id=1254794649]
+transform = Transform3D(1, 0, 0, 0, 1.0000001, 0, 0, 0, 1.0000001, 0, 0, 5.5)
 current = true
 fov = 70.0
 
@@ -335,33 +718,48 @@ mesh = SubResource("PlayerMesh")
 
 [node name="CarrySocket" type="Node3D" parent="Player" unique_id=359857747]
 unique_name_in_owner = true
-transform = Transform3D(-3.6199901e-06, -1, 0, 1, -3.6199901e-06, 0, 0, 0, 1, 0.48, 0.42, -0.08)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.48, 0.42, -0.08)
 
 [node name="ThumbnailCamera" type="Camera3D" parent="." unique_id=825463284]
-transform = Transform3D(0.6712613, -0.32083055, 0.66818863, 0, 0.9014704, 0.4328407, -0.74122083, -0.29054922, 0.6051222, 11.930318, 7.6068068, 10.803005)
-fov = 55.0
+transform = Transform3D(0.8152878, -0.1913042, 0.5465423, 0, 0.9438506, 0.3303726, -0.579056, -0.2693487, 0.7695099, 22, 11.2, 27.3)
+fov = 35.0
 
 [node name="Hud" type="CanvasLayer" parent="." unique_id=1967297502]
 
 [node name="Backdrop" type="PanelContainer" parent="Hud" unique_id=588207899]
-custom_minimum_size = Vector2(240, 0)
-anchors_preset = 10
-anchor_right = 1.0
-offset_left = 20.0
-offset_top = 20.0
-offset_right = -20.0
-offset_bottom = 20.0
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -84.0
+offset_right = 220.0
+offset_bottom = -20.0
 grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 theme_override_styles/panel = SubResource("HudBackdropStyle")
 
-[node name="HudLabel" type="Label" parent="Hud/Backdrop" unique_id=125456303]
-unique_name_in_owner = true
-custom_minimum_size = Vector2(200, 0)
+[node name="Lines" type="VBoxContainer" parent="Hud/Backdrop" unique_id=930417562]
 layout_mode = 2
-theme_override_colors/font_color = Color(0.9, 0.96, 1, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 4
-theme_override_font_sizes/font_size = 19
-text = "PROTOSHAPE / POWER CELL DELIVERY"
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="HudLabel" type="Label" parent="Hud/Backdrop/Lines" unique_id=125456303]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.94, 1)
+theme_override_font_sizes/font_size = 17
+text = "Fetch the glowing cell from the top deck."
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ControlsLabel" type="Label" parent="Hud/Backdrop/Lines" unique_id=716203945]
+unique_name_in_owner = true
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.98, 0.94, 0.7)
+theme_override_font_sizes/font_size = 13
+text = "Move W A S D   Jump Space   Restart R   Free mouse Escape"
+horizontal_alignment = 1
 autowrap_mode = 2

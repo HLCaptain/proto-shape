@@ -1,6 +1,6 @@
 # Changelog
 
-## 1.2.0 (unreleased)
+## 1.2.0 (2026-12-25)
 
 Needs Godot 4.7 or later.
 
@@ -8,12 +8,13 @@ Needs Godot 4.7 or later.
 
 - **ProtoWall:** walls and rails along a path, straight, curved or sloped, with posts that follow slopes and corners ([#11](https://github.com/HLCaptain/proto-shape/issues/11)).
 - Arrows you can drag directly in the viewport, with snapping, cancel, undo and redo.
-- Power Cell Delivery, a playable example map, and three example shapes with their own gizmos.
+- Power Cell Delivery, a playable example map: steps, ramps, curved walls, and walls and rails that climb a bend. Smaller scenes show every wall, rail and step option, and three example shapes have their own gizmos.
 
 ### Better
 
 - ProtoRamp keeps its step and staircase settings when you change type, undo, duplicate or reload.
 - Editor snapping no longer changes your project's input map.
+- New ProtoShape icon: the same gears and arms, simpler and readable at small sizes.
 
 ### Upgrading from 1.1
 

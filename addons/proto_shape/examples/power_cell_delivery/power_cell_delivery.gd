@@ -8,6 +8,8 @@ enum DeliveryState {
 	DELIVERED,
 }
 
+const CONTROLS_HINT_DISTANCE := 4.0
+
 @onready var player: CharacterBody3D = %Player
 @onready var power_cell: Node3D = %PowerCell
 @onready var pickup_area: Area3D = %PowerCellPickupArea
@@ -16,7 +18,10 @@ enum DeliveryState {
 @onready var terminal_socket: Node3D = %TerminalSocket
 @onready var inactive_terminal: GeometryInstance3D = %InactiveTerminal
 @onready var active_terminal: GeometryInstance3D = %ActiveTerminal
+@onready var goal_beam: Node3D = %GoalBeam
 @onready var hud_label: Label = %HudLabel
+@onready var controls_label: Label = %ControlsLabel
+@onready var start_position := player.global_position
 
 var delivery_state := DeliveryState.AT_SOURCE
 var cell_nearby := false
@@ -31,6 +36,7 @@ func _ready() -> void:
 	pickup_area.body_exited.connect(_on_pickup_area_body_exited)
 	terminal_area.body_entered.connect(_on_terminal_area_body_entered)
 	terminal_area.body_exited.connect(_on_terminal_area_body_exited)
+	controls_label.text = _controls_text()
 	_update_hud()
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -40,8 +46,12 @@ func _unhandled_input(event: InputEvent) -> void:
 		interact()
 
 func _physics_process(_delta: float) -> void:
-	if not reset_pending and player.global_position.y < -5.0:
+	if reset_pending:
+		return
+	if player.global_position.y < -5.0:
 		reset_demo()
+	elif controls_label.visible and player.global_position.distance_to(start_position) > CONTROLS_HINT_DISTANCE:
+		controls_label.hide()
 
 func interact() -> void:
 	if delivery_state == DeliveryState.AT_SOURCE and cell_nearby:
@@ -57,6 +67,7 @@ func pick_up_cell() -> void:
 	pickup_area.set_deferred("monitoring", false)
 	power_cell.reparent(carry_socket)
 	power_cell.transform = Transform3D.IDENTITY
+	goal_beam.global_position = terminal_socket.global_position
 	_update_hud()
 
 func deliver_cell() -> void:
@@ -68,6 +79,7 @@ func deliver_cell() -> void:
 	power_cell.transform = Transform3D.IDENTITY
 	inactive_terminal.visible = false
 	active_terminal.visible = true
+	goal_beam.hide()
 	_update_hud()
 
 func reset_demo() -> void:
@@ -97,7 +109,7 @@ func _on_terminal_area_body_exited(body: Node3D) -> void:
 		_update_hud()
 
 func _update_hud() -> void:
-	var objective := "Reach the cyan overlook and retrieve the power cell."
+	var objective := "Fetch the glowing cell from the top deck."
 	var prompt := ""
 	var interact_label := ProtoExampleControls.get_action_label(ProtoExampleControls.INTERACT)
 	match delivery_state:
@@ -105,23 +117,22 @@ func _update_hud() -> void:
 			if cell_nearby:
 				prompt = "%s: Pick up power cell" % interact_label
 		DeliveryState.CARRIED:
-			objective = "Return the power cell to the relay terminal."
+			objective = "Take the cell down to the relay terminal."
 			if terminal_nearby:
 				prompt = "%s: Insert power cell" % interact_label
 		DeliveryState.DELIVERED:
 			objective = "Relay restored!"
 			prompt = "%s: Play again" % ProtoExampleControls.get_action_label(ProtoExampleControls.RESTART)
-	var controls := "Move: %s, %s, %s, %s  •  Jump: %s  •  Restart: %s  •  Release mouse: %s" % [
-		ProtoExampleControls.get_action_label(ProtoExampleControls.MOVE_FORWARD),
-		ProtoExampleControls.get_action_label(ProtoExampleControls.MOVE_LEFT),
-		ProtoExampleControls.get_action_label(ProtoExampleControls.MOVE_BACK),
-		ProtoExampleControls.get_action_label(ProtoExampleControls.MOVE_RIGHT),
-		ProtoExampleControls.get_action_label(ProtoExampleControls.JUMP),
-		ProtoExampleControls.get_action_label(ProtoExampleControls.RESTART),
-		ProtoExampleControls.get_action_label(ProtoExampleControls.RELEASE_CURSOR),
-	]
-	var lines := PackedStringArray(["PROTOSHAPE / POWER CELL DELIVERY", objective])
-	if not prompt.is_empty():
-		lines.append(prompt)
-	lines.append(controls)
-	hud_label.text = "\n".join(lines)
+	hud_label.text = objective if prompt.is_empty() else objective + "\n" + prompt
+
+## One line, so it names only the first binding of each action.
+func _controls_text() -> String:
+	return "Move %s %s %s %s   Jump %s   Restart %s   Free mouse %s" % [
+		ProtoExampleControls.MOVE_FORWARD,
+		ProtoExampleControls.MOVE_LEFT,
+		ProtoExampleControls.MOVE_BACK,
+		ProtoExampleControls.MOVE_RIGHT,
+		ProtoExampleControls.JUMP,
+		ProtoExampleControls.RESTART,
+		ProtoExampleControls.RELEASE_CURSOR,
+	].map(func(action: StringName) -> String: return ProtoExampleControls.get_action_label(action).get_slice(" / ", 0))

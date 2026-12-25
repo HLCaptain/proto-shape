@@ -1,0 +1,39 @@
+[gd_scene format=3 uid="uid://c3jx7bykg32no"]
+
+[ext_resource type="Environment" uid="uid://4parkwtp66ch" path="res://addons/proto_shape/examples/shared/stage_environment.tres" id="1"]
+[ext_resource type="Material" uid="uid://cy7jdi5p111ae" path="res://addons/proto_shape/examples/shared/stage_floor.tres" id="2"]
+[ext_resource type="Script" uid="uid://b1fyjr5vyytug" path="res://addons/proto_shape/examples/shared/stage.gd" id="3"]
+
+[sub_resource type="PlaneMesh" id="floor_mesh"]
+size = Vector2(600, 600)
+
+[sub_resource type="WorldBoundaryShape3D" id="floor_shape"]
+
+[node name="Stage" type="Node3D" unique_id=378555065]
+script = ExtResource("3")
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=1664982621]
+environment = ExtResource("1")
+
+[node name="Sun" type="DirectionalLight3D" parent="." unique_id=1251258076]
+transform = Transform3D(0.34202015, 0.7404879, -0.5785326, 0, 0.6156615, 0.7880107, 0.9396926, -0.26951554, 0.21056864, 0, 0, 0)
+light_color = Color(1, 0.97, 0.925, 1)
+light_energy = 1.05
+light_specular = 0.3
+shadow_enabled = true
+shadow_bias = 0.04
+shadow_normal_bias = 2.0
+shadow_blur = 1.0
+directional_shadow_blend_splits = true
+directional_shadow_max_distance = 55.0
+sky_mode = 1
+
+[node name="Floor" type="StaticBody3D" parent="." unique_id=774385956]
+
+[node name="Mesh" type="MeshInstance3D" parent="Floor" unique_id=961471117]
+material_override = ExtResource("2")
+cast_shadow = 0
+mesh = SubResource("floor_mesh")
+
+[node name="Collision" type="CollisionShape3D" parent="Floor" unique_id=2111245895]
+shape = SubResource("floor_shape")

@@ -30,7 +30,7 @@ func refresh_shape() -> void:
 		cylinder.sides = 24
 		cylinder.use_collision = true
 		var material := StandardMaterial3D.new()
-		material.albedo_color = Color(0.4, 1.0, 0.35, 0.7)
+		material.albedo_color = Color(0.86, 0.855, 0.845)
 		cylinder.material = material
 		add_child(cylinder)
 

@@ -70,7 +70,7 @@ Three small example shapes show how to use them.
 
 ## Playable example
 
-Power Cell Delivery is a small map built from ProtoRamp and ProtoWall. Take the power cell to the relay terminal, then open the scene and change it. It is an example, not a full game.
+Power Cell Delivery is a small map built from ProtoRamp and ProtoWall: wide steps, stairs with a landing, a curved wall and a road with a climbing rail. Take the power cell to the relay terminal, then open the scene and change it. It is an example, not a full game. Smaller scenes show the wall, rail and step options one by one.
 
 ## Installation
 

@@ -45,7 +45,10 @@ static func _event_label(event: InputEvent) -> String:
 		if event.button_index >= 0 and event.button_index < JOYPAD_BUTTON_LABELS.size():
 			return JOYPAD_BUTTON_LABELS[event.button_index]
 		return "Button %d" % event.button_index
-	return event.as_text().trim_suffix(" (Physical)")
+	if event is InputEventKey and event.keycode == KEY_NONE and event.physical_keycode != KEY_NONE:
+		# as_text() would add a translated "Physical" to the key name.
+		return event.as_text_physical_keycode()
+	return event.as_text()
 
 static func _key(code: int, physical := false) -> InputEventKey:
 	var event := InputEventKey.new()

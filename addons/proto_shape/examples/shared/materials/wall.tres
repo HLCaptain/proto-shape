@@ -1,0 +1,7 @@
+[gd_resource type="StandardMaterial3D" format=3 uid="uid://vu11hwcgokkv"]
+
+[resource]
+resource_name = "Wall"
+albedo_color = Color(0.86, 0.855, 0.845, 1)
+metallic_specular = 0.3
+roughness = 0.9
