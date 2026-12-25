@@ -44,5 +44,5 @@ printf 'Commit:  %s\nZIP:     %s\nBytes:   %s\nSHA-256: %s\n' \
 	"$commit" "$zip" "$(wc -c <"$zip")" "$(sha256sum "$zip" | cut -d' ' -f1)"
 
 # 1920x1080, because the store takes 16:9 images of at least 1280x720. SKILL.md says how to render it.
-git show "$commit:addons/proto_shape/examples/power_cell_delivery/assets/power_cell_delivery_thumbnail.png" >dist/store-thumbnail.png
-echo "Picture: dist/store-thumbnail.png"
+git show "$commit:addons/proto_shape/examples/power_cell_delivery/assets/power_cell_delivery_thumbnail.png" >dist/store-featured.png
+echo "Picture: dist/store-featured.png"
