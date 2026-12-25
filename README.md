@@ -10,7 +10,7 @@ ProtoShape is a Godot editor plugin for fast 3D blockouts. It provides dynamic C
 
 ProtoShape 1.2.0 requires Godot 4.7 or later and is validated with Godot 4.7.2.
 
-Install ProtoShape from the Asset Store inside Godot or download the latest package from the [releases page](https://github.com/HLCaptain/proto-shape/releases/latest).
+Install ProtoShape from the [Asset Store](https://store.godotengine.org/asset/illyan/protoshape/) inside Godot or download the latest package from the [releases page](https://github.com/HLCaptain/proto-shape/releases/latest).
 
 To upgrade from 1.1, first read the [upgrade notes](addons/proto_shape/README.md#upgrading-to-120).
 
@@ -21,6 +21,8 @@ Open the project once and wait for Godot's initial asset import to finish. Then 
 Add these shapes to your scene by searching for them in the `Add Child Node` menu.
 
 ### [ProtoRamp](addons/proto_shape/proto_ramp/README.md)
+
+![A ramp and a staircase with an underpass, with handles and arrows](https://github.com/user-attachments/assets/3d3a9613-859b-4e6e-ae4a-a8d3ccd7e1c8)
 
 Ramp/staircase with adjustable height, width and depth. Adjust step count and other parameters with the Inspector or custom gizmos. Supports collision and navigation-mesh workflows.
 
@@ -37,6 +39,8 @@ https://github.com/user-attachments/assets/abb87cb9-2757-455d-8a05-6a6886eaed40
 
 ### [ProtoWall](addons/proto_shape/proto_wall/README.md)
 
+![A curved wall with a rail on top and a low closed wall, with handles and arrows](https://github.com/user-attachments/assets/aac82d6b-9832-4d0d-9c8c-1cd89c088435)
+
 Path-based solid walls and rails for fast level blockouts. Use it for straight or curved walls, low cover, guardrails, fences, balcony rails, ramp-side rails, and variable-elevation paths with selectable orientation and interpolation.
 
 Rail posts automatically fit slopes and bend through corners, including upright posts in Fixed Up mode.
@@ -45,6 +49,8 @@ Rail posts automatically fit slopes and bend through corners, including upright 
 > `ProtoWall` extends `Path3D`, so you can shape walls and rails with Godot's native curve tools and adjust wall dimensions with ProtoShape gizmos.
 
 ### [ProtoGizmoWrapper](addons/proto_shape/proto_gizmo_wrapper/README.md)
+
+![A box, a beam and a cylinder with handles and arrows, the cursor on a highlighted arrow](https://github.com/user-attachments/assets/f5be0e3b-ff58-4035-afb5-2378242972ac)
 
 Nest your custom nodes under the `ProtoGizmoWrapper` and start adding custom gizmo functionality with a few lines of code. Embrace the power of dragging your cursor on the screen, with all the complex 3D math handled for you with [ProtoGizmoUtils](addons/proto_shape/proto_gizmo/README.md#protogizmoutils).
 
