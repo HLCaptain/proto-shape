@@ -26,6 +26,8 @@ godot --path <copy> --script .claude/skills/release/thumbnail.gd -- "$PWD/addons
 godot --path <copy> --script .claude/skills/release/store_thumbnail.gd -- "$PWD/dist/store-thumbnail.png"
 ```
 
+- The same script renders the README pictures of ProtoRamp, ProtoWall and the gizmos: add `ramp`, `wall` or `gizmo` after the target file. They are not in the repository. Convert them to WebP like the store pictures, attach them to the pull request with `gh pr edit <n> --attach <file>`, and put the links GitHub returns in the root README.
+
 ## 2. Test
 
 Use the oldest supported Godot version (4.7.2 now) as `godot`.

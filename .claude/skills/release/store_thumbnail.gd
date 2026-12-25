@@ -1,5 +1,6 @@
 extends SceneTree
-## Renders the Asset Store thumbnail (SKILL.md has the command): the logo beside a staircase and a wall with a rail.
+## Renders the Asset Store thumbnail, and one picture per shape for the README. SKILL.md has the commands.
+## Arguments: the target file, then optionally "ramp", "wall" or "gizmo" for a README picture.
 ## Handles and arrows sit where the plugin draws them in the editor; only their size is exaggerated.
 ## The logo outline and gradient come from the addon's icon; the two holes and the hub are repeated in HOLES and HUB.
 
@@ -10,7 +11,14 @@ const WALL := "res://addons/proto_shape/proto_wall/proto_wall.gd"
 const RAMP_GIZMOS := "res://addons/proto_shape/proto_ramp/proto_ramp_gizmos.gd"
 const WALL_GIZMOS := "res://addons/proto_shape/proto_wall/proto_wall_gizmos.gd"
 const HANDLE_ICON := "res://addons/proto_shape/icons/proto-gizmo-handler.svg"
+const EXAMPLES := "res://addons/proto_shape/proto_gizmo/examples/"
 const ARROW_COLOR := Color(1, 0.3725, 0.3725) # "main" in proto_gizmo.gd
+const HOVER_COLOR := Color(1, 0.82, 0.18) # "main_highlight" in proto_gizmo.gd
+const ORANGE := Color(0.95, 0.43, 0.15)
+const BLUE := Color(0.60, 0.70, 0.86)
+const TEAL := Color(0.06, 0.50, 0.62)
+const CURSOR := """<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32">
+<path d="M16 16V29.5L19.2 26.6L21.3 31.2L24 30L21.9 25.5H26Z" fill="#fff" stroke="#22262e" stroke-width="1.3" stroke-linejoin="round"/></svg>""" # its tip is the center
 const UNIT := 1.0 / 105.0 # metres per SVG pixel
 const LOGO_DEPTH := 0.6
 const HOLES: Array[Vector3] = [Vector3(186, 172, 66), Vector3(186, 434, 23)] # x, y, radius
@@ -35,7 +43,8 @@ func _initialize() -> void:
 
 
 func _render() -> void:
-	var target: String = OS.get_cmdline_user_args()[0]
+	var arguments := OS.get_cmdline_user_args()
+	var target := arguments[0]
 	root.size = Vector2i(1920, 1080)
 	root.msaa_3d = Viewport.MSAA_8X
 	var world := Node3D.new()
@@ -50,11 +59,29 @@ func _render() -> void:
 	sun.shadow_blur = 2.5
 	sun.directional_shadow_max_distance = 25.0
 
-	var camera := Camera3D.new()
-	camera.fov = 30
-	world.add_child(camera)
-	camera.look_at_from_position(Vector3(0.36, 5.55, 14.2), Vector3(0.12, 2.2, 0))
-	camera.make_current()
+	match arguments[1] if arguments.size() > 1 else "store":
+		"store":
+			await _store(world)
+		"ramp":
+			await _ramps(world)
+		"wall":
+			await _walls(world)
+		"gizmo":
+			await _custom_shapes(world)
+		var other:
+			push_error("Unknown picture: " + other)
+			quit(1)
+			return
+
+	for i in 50:
+		await process_frame
+	var error := root.get_texture().get_image().save_png(target)
+	print("Saved " if error == OK else "Could not save ", target)
+	quit(error)
+
+
+func _store(world: Node3D) -> void:
+	_camera(world, Vector3(0.36, 5.55, 14.2), Vector3(0.12, 2.2, 0))
 
 	var logo := _logo()
 	world.add_child(logo)
@@ -62,54 +89,121 @@ func _render() -> void:
 	logo.position = Vector3(-3.1, 0, 0.7)
 	logo.rotation.y = deg_to_rad(12)
 
-	var stairs: Node3D = (load(RAMP) as GDScript).new()
-	world.add_child(stairs)
-	stairs.set("type", 1)
-	stairs.set("width", 2.7)
-	stairs.set("height", 1.7)
-	stairs.set("depth", 2.9)
-	stairs.set("steps", 4)
-	var orange := _material(Color(0.95, 0.43, 0.15))
-	orange.emission_enabled = true
-	orange.emission = Color(0.95, 0.38, 0.1)
-	orange.emission_energy_multiplier = 0.16
-	stairs.set("material", orange)
-	stairs.position = Vector3(1.85, 0, 1.2)
-	stairs.rotation.y = deg_to_rad(200)
+	var stairs := _ramp(world, Vector3(1.85, 0, 1.2), 200, _orange(),
+		{"type": 1, "width": 2.7, "height": 1.7, "depth": 2.9, "steps": 4})
 
 	# Runs from the far end to the near one, so the thickness handle is on the inside of the curve.
 	var curve := Curve3D.new()
 	for i in 41:
 		var angle := deg_to_rad(88.0 - 118.0 * i / 40.0)
 		curve.add_point(Vector3(cos(angle), 0, -sin(angle)) * 2.9)
-	var wall := _wall(world, curve, 0.0, _material(Color(0.60, 0.70, 0.86)))
-	wall.set("height", 1.7)
-	wall.set("thickness", 0.35)
-	var rail := _wall(world, curve, 1.7, _material(Color(0.06, 0.50, 0.62)))
-	rail.set("style", 1)
-	rail.set("height", 0.95)
-	rail.set("post_spacing", 1.5)
-	rail.set("rail_thickness", 0.16)
-	rail.set("post_width", 0.2)
+	var wall := _wall(world, curve, Vector3(2.75, 0, 0.3), _material(BLUE), {"height": 1.7, "thickness": 0.35})
+	var rail := _wall(world, curve, Vector3(2.75, 1.7, 0.3), _material(TEAL),
+		{"style": 1, "height": 0.95, "post_spacing": 1.5, "rail_thickness": 0.16, "post_width": 0.2})
 
-	# The curve is sampled and the shapes are built over the first frames.
+	await _build()
+	_gizmos(stairs, RAMP_GIZMOS, ["width", "height"])
+	_gizmos(wall, WALL_GIZMOS, ["thickness"])
+	_gizmos(rail, WALL_GIZMOS, ["height"])
+
+
+## A ramp, and stairs with an underpass.
+func _ramps(world: Node3D) -> void:
+	_camera(world, Vector3(0.3, 4.9, 12.4), Vector3(0.1, 1.45, 0))
+	var ramp := _ramp(world, Vector3(-3.3, 0, 2.2), 158, _material(TEAL), {"width": 2.3, "height": 1.8, "depth": 3.6})
+	var stairs := _ramp(world, Vector3(4.1, 0, 2.0), -130, _orange(),
+		{"type": 1, "width": 2.0, "height": 2.8, "depth": 4.0, "steps": 7, "fill": 0.3})
+	await _build()
+	_gizmos(ramp, RAMP_GIZMOS, ["width", "height"])
+	_gizmos(stairs, RAMP_GIZMOS, ["fill"])
+
+
+## A wall that rises along a winding path, with a rail on top that follows the slope, and a low closed wall.
+func _walls(world: Node3D) -> void:
+	_camera(world, Vector3(0.3, 5.2, 12.4), Vector3(0.1, 1.35, 0))
+	var curve := Curve3D.new()
+	for i in 61:
+		var t := i / 60.0
+		# The path starts below the floor, which hides the lower part of the wall.
+		curve.add_point(Vector3(lerpf(-4.7, 4.7, t), lerpf(-1.4, 0.0, smoothstep(0.1, 0.9, t)), -1.7 * sin(t * TAU)))
+	var wall := _wall(world, curve, Vector3(0, 0, -0.2), _material(BLUE), {"height": 2.1, "thickness": 0.4})
+	var rail := _wall(world, curve, Vector3(0, 2.1, -0.2), _material(TEAL),
+		{"style": 1, "height": 0.95, "post_spacing": 1.4, "rail_thickness": 0.16, "post_width": 0.22})
+	var loop := Curve3D.new()
+	for corner: Vector2 in [Vector2(-1.2, -0.75), Vector2(1.2, -0.75), Vector2(1.2, 0.75), Vector2(-1.2, 0.75)]:
+		loop.add_point(Vector3(corner.x, 0, corner.y))
+	loop.closed = true
+	var low := _wall(world, loop, Vector3(-2.6, 0, 2.5), _orange(), {"height": 0.7, "thickness": 0.16, "corner_rounding": 0.35})
+	low.set("path_interpolation", 3)
+	low.rotation.y = deg_to_rad(14)
+	await _build()
+	_gizmos(wall, WALL_GIZMOS, ["thickness"])
+	_gizmos(rail, WALL_GIZMOS, ["height"])
+
+
+## The three example shapes, one with the cursor on a hovered arrow.
+func _custom_shapes(world: Node3D) -> void:
+	_camera(world, Vector3(0.3, 4.9, 12.4), Vector3(0.1, 1.45, 0))
+	var box := _example(world, "provider_box/example_proto_box", Vector3(-3.0, 0, 0.2), -38,
+		{"width": 2.1, "height": 2.0, "depth": 2.1})
+	(box.get("shape_box") as CSGBox3D).material = _orange()
+	var beam := _example(world, "directional_beam/example_directional_beam", Vector3(-0.4, 0, 1.9), 0,
+		{"length": 2.6, "height": 0.8, "thickness": 0.8, "direction_degrees": 68.0})
+	(beam.get("shape_box") as CSGBox3D).material = _material(TEAL)
+	var volume := _example(world, "wrapper_volume/example_wrapped_volume", Vector3(2.9, 0, -0.9), 0,
+		{"radius": 1.15, "height": 2.5})
+	(volume.get("cylinder") as CSGCylinder3D).material = _material(BLUE)
+	(volume.get("cylinder") as CSGCylinder3D).sides = 64
+	await _build()
+	_gizmos(box, EXAMPLES + "provider_box/example_proto_box_gizmos.gd", ["height", "depth"], "height")
+	_gizmos(beam, EXAMPLES + "directional_beam/example_directional_beam_gizmos.gd", ["length"])
+	_gizmos(volume, EXAMPLES + "wrapper_volume/example_wrapped_volume_gizmos.gd", ["radius", "height"])
+
+
+## The curves are sampled and the shapes are built over the first frames.
+func _build() -> void:
 	for i in 5:
 		await process_frame
-	var ramp_gizmos: Variant = (load(RAMP_GIZMOS) as GDScript).new()
-	ramp_gizmos.attach_ramp(stairs)
-	_gizmos(stairs, ramp_gizmos, [ramp_gizmos.width_gizmo_id, ramp_gizmos.height_gizmo_id])
-	var wall_gizmos: Variant = (load(WALL_GIZMOS) as GDScript).new()
-	wall_gizmos.attach_shape(wall)
-	_gizmos(wall, wall_gizmos, [wall_gizmos.HANDLE_THICKNESS])
-	var rail_gizmos: Variant = (load(WALL_GIZMOS) as GDScript).new()
-	rail_gizmos.attach_shape(rail)
-	_gizmos(rail, rail_gizmos, [rail_gizmos.HANDLE_HEIGHT])
 
-	for i in 50:
-		await process_frame
-	var error := root.get_texture().get_image().save_png(target)
-	print("Saved " if error == OK else "Could not save ", target)
-	quit(error)
+
+func _camera(world: Node3D, from: Vector3, target: Vector3) -> void:
+	var camera := Camera3D.new()
+	camera.fov = 30
+	world.add_child(camera)
+	camera.look_at_from_position(from, target)
+	camera.make_current()
+
+
+func _set_all(node: Node3D, values: Dictionary) -> void:
+	for property: String in values:
+		node.set(property, values[property])
+
+
+func _ramp(world: Node3D, position: Vector3, degrees: float, material: Material, values: Dictionary) -> Node3D:
+	var ramp: Node3D = (load(RAMP) as GDScript).new()
+	world.add_child(ramp)
+	_set_all(ramp, values)
+	ramp.set("material", material)
+	ramp.position = position
+	ramp.rotation.y = deg_to_rad(degrees)
+	return ramp
+
+
+func _example(world: Node3D, path: String, position: Vector3, degrees: float, values: Dictionary) -> Node3D:
+	var shape: Node3D = (load(EXAMPLES + path + ".gd") as GDScript).new()
+	world.add_child(shape)
+	_set_all(shape, values)
+	shape.position = position
+	shape.rotation.y = deg_to_rad(degrees)
+	return shape
+
+
+func _orange() -> StandardMaterial3D:
+	var material := _material(ORANGE)
+	material.emission_enabled = true
+	material.emission = Color(0.95, 0.38, 0.1)
+	material.emission_energy_multiplier = 0.16
+	return material
 
 
 func _material(color: Color) -> StandardMaterial3D:
@@ -119,13 +213,14 @@ func _material(color: Color) -> StandardMaterial3D:
 	return material
 
 
-func _wall(parent: Node3D, curve: Curve3D, y: float, material: Material) -> Path3D:
+func _wall(parent: Node3D, curve: Curve3D, position: Vector3, material: Material, values: Dictionary) -> Path3D:
 	var wall: Path3D = (load(WALL) as GDScript).new()
 	wall.curve = curve
 	wall.set("path_interpolation", 0)
 	wall.set("material", material)
 	parent.add_child(wall)
-	wall.position = Vector3(2.75, y, 0.3)
+	wall.position = position
+	_set_all(wall, values)
 	return wall
 
 
@@ -141,26 +236,50 @@ func _flat_mesh(parent: Node3D, mesh: Mesh, color: Color) -> MeshInstance3D:
 	return instance
 
 
-func _gizmos(node: Node3D, provider: Variant, handle_ids: Array) -> void:
-	var icon := Image.new()
-	icon.load_svg_from_string(FileAccess.get_file_as_string(HANDLE_ICON), 8.0)
-	for segment: Dictionary in provider.get_arrow_drag_segments(null):
-		if segment["id"] not in handle_ids:
+## Draws the handles that edit the given properties. The hovered one gets the highlight color and the cursor.
+func _gizmos(node: Node3D, provider_script: String, properties: Array[String], hovered := "") -> void:
+	var provider: Variant = (load(provider_script) as GDScript).new()
+	var names: Dictionary
+	if provider_script == RAMP_GIZMOS:
+		provider.attach_ramp(node)
+		names = provider.HANDLE_PROPERTIES
+	else:
+		provider.attach_shape(node)
+		names = provider.properties
+	var camera := root.get_camera_3d()
+	var segments: Array = provider.get_arrow_drag_segments(null)
+	# The fill of a ramp has a handle on both sides; only the one nearest to the camera is drawn.
+	segments.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		return camera.global_position.distance_to(node.to_global(a["from"])) < camera.global_position.distance_to(node.to_global(b["from"])))
+	for segment: Dictionary in segments:
+		var property := String(names[segment["id"]])
+		if property not in properties:
 			continue
+		properties.erase(property)
 		var from: Vector3 = segment["from"]
-		var to: Vector3 = segment["to"]
-		_arrow(node, from, from.direction_to(to))
-		var handle := Sprite3D.new()
-		handle.texture = ImageTexture.create_from_image(icon)
-		handle.pixel_size = 0.62 / icon.get_width()
-		handle.billboard = BaseMaterial3D.BILLBOARD_ENABLED
-		handle.no_depth_test = true
-		handle.render_priority = 2
-		node.add_child(handle)
-		handle.position = from
+		var direction := from.direction_to(segment["to"])
+		_arrow(node, from, direction, HOVER_COLOR if property == hovered else ARROW_COLOR)
+		_icon(node, from, FileAccess.get_file_as_string(HANDLE_ICON), 0.62, 2)
+		if property == hovered:
+			# On the corner of the arrow head, so that the arrow stays visible.
+			var side := node.global_basis.inverse() * camera.global_basis.x
+			_icon(node, from + direction * 1.02 + side * 0.15, CURSOR, 1.15, 3)
 
 
-func _arrow(parent: Node3D, from: Vector3, direction: Vector3) -> void:
+func _icon(parent: Node3D, position: Vector3, svg: String, size: float, priority: int) -> void:
+	var image := Image.new()
+	image.load_svg_from_string(svg, 8.0)
+	var icon := Sprite3D.new()
+	icon.texture = ImageTexture.create_from_image(image)
+	icon.pixel_size = size / image.get_width()
+	icon.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	icon.no_depth_test = true
+	icon.render_priority = priority
+	parent.add_child(icon)
+	icon.position = position
+
+
+func _arrow(parent: Node3D, from: Vector3, direction: Vector3, color: Color) -> void:
 	var arrow := Node3D.new()
 	parent.add_child(arrow)
 	arrow.position = from
@@ -170,12 +289,12 @@ func _arrow(parent: Node3D, from: Vector3, direction: Vector3) -> void:
 	shaft.top_radius = 0.085
 	shaft.bottom_radius = 0.085
 	shaft.height = 0.95
-	_flat_mesh(arrow, shaft, ARROW_COLOR).position.y = 0.475
+	_flat_mesh(arrow, shaft, color).position.y = 0.475
 	var tip := CylinderMesh.new()
 	tip.top_radius = 0.0
 	tip.bottom_radius = 0.25
 	tip.height = 0.5
-	_flat_mesh(arrow, tip, ARROW_COLOR).position.y = 1.2
+	_flat_mesh(arrow, tip, color).position.y = 1.2
 
 
 func _logo() -> CSGCombiner3D:
