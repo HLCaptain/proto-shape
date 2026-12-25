@@ -13,11 +13,17 @@ Merging, tagging, publishing a GitHub release, uploading, accepting terms and su
 
 - Set `version` in `addons/proto_shape/plugin.cfg` and write that version's section in `Changelog.md`: what is new, how to upgrade, known limits. The store and the GitHub release reuse this text.
 - Update the READMEs and [listings.md](listings.md) where behavior, pictures or store rules changed. Read the current rules on Godot's pages; the ones in the file carry the date they were checked.
-- When the look of Power Cell Delivery changed, render its thumbnail again and look at it. The README and both stores use it. Run this in a copy of the repository on a machine with a display, because Godot writes files into the project:
+- When the look of Power Cell Delivery changed, render its thumbnail again and look at it. The README, the old Asset Library and the featured image of the new Asset Store use it. Run this in a copy of the repository on a machine with a display, because Godot writes files into the project:
 
 ```sh
 godot --path <copy> --import
 godot --path <copy> --script .claude/skills/release/thumbnail.gd -- "$PWD/addons/proto_shape/examples/power_cell_delivery/assets/power_cell_delivery_thumbnail.png"
+```
+
+- When the logo or the look of ramps and walls changed, render the Asset Store thumbnail in the same copy:
+
+```sh
+godot --path <copy> --script .claude/skills/release/store_thumbnail.gd -- "$PWD/dist/store-thumbnail.png"
 ```
 
 ## 2. Test

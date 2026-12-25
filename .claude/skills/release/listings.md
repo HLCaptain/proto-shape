@@ -15,7 +15,7 @@ ProtoShape is listed in two places. Update both for every release, after the ver
 | Files in `addons/asset_name/` | Guidelines | `addons/proto_shape/` only |
 | License text with year and holder in the download, same as in the listing | Guidelines | MIT, in the ZIP |
 | English name, summary and description; not only a link | Guidelines | Below |
-| 16:9 thumbnail | Guidelines | `dist/store-thumbnail.png` |
+| 16:9 thumbnail | Guidelines | `dist/store-thumbnail.png`, rendered by `store_thumbnail.gd` |
 | Images at least 1280x720 and at most 600 KB, WebP recommended | [Store team, issue 341](https://github.com/godotengine/godot-asset-store-tracker/issues/341#issuecomment-7160883814) | 1920x1080; convert the PNG first, see the Media tab |
 | 1 to 10 tags, none of them the asset's name | Guidelines, [changelog](https://store.godotengine.org/changelog/) of 2026-09-23 and 2026-10-19 | 6 tags, all in use on the store |
 | Summary of at most 500 characters | [Docs](https://docs.godotengine.org/en/latest/community/asset_store/submitting_to_asset_store.html), picture of the Settings page | Below |
@@ -105,8 +105,10 @@ Generative AI coding assistants were used for version 1.2.0 to write, refactor a
 
 ### 3. Media tab
 
-- **Thumbnail:** WebP copy of `dist/store-thumbnail.png`, made with `cwebp -q 92 dist/store-thumbnail.png -o dist/store-thumbnail.webp`. The limit is 600 KB.
-- **Video:** the ProtoRamp video, already set. Featured image and screenshots are optional.
+- **Thumbnail:** the logo beside a staircase and a wall, with the plugin's handles and arrows on both. [SKILL.md](SKILL.md) says how to render `dist/store-thumbnail.png`.
+- **Featured image:** the picture of Power Cell Delivery, `dist/store-featured.png` from `build_zip.sh`.
+- Upload both as WebP, at most 600 KB each: `magick dist/store-thumbnail.png -quality 94 dist/store-thumbnail.webp`, and the same for `store-featured`. Give a replaced picture a new file name; otherwise browsers keep showing the old one.
+- **Video:** the ProtoRamp video, already set. Screenshots are optional.
 
 ### 4. Versions tab
 
