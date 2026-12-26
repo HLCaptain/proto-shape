@@ -22,7 +22,7 @@ Add these shapes to your scene by searching for them in the `Add Child Node` men
 
 ### [ProtoRamp](addons/proto_shape/proto_ramp/README.md)
 
-![A ramp and stairs reshaped by dragging handles: freely, with Ctrl and with Ctrl + Shift](https://github.com/user-attachments/assets/e89808eb-c053-4298-8f0d-981ed1e57186)
+![A ramp and stairs reshaped by dragging handles: freely, with Ctrl and with Ctrl + Shift](https://github.com/user-attachments/assets/24760887-374c-4918-821d-6e1962eb54b0)
 
 Ramp/staircase with adjustable height, width and depth. Adjust step count and other parameters with the Inspector or custom gizmos. Supports collision and navigation-mesh workflows.
 
@@ -39,7 +39,7 @@ https://github.com/user-attachments/assets/abb87cb9-2757-455d-8a05-6a6886eaed40
 
 ### [ProtoWall](addons/proto_shape/proto_wall/README.md)
 
-![A rail and a low wall reshaped by dragging handles: freely, with Ctrl and with Ctrl + Shift](https://github.com/user-attachments/assets/ffa62e44-0f7e-4e85-9715-1232f0d3d101)
+![A rail and a low wall reshaped by dragging handles: freely, with Ctrl and with Ctrl + Shift](https://github.com/user-attachments/assets/b6f0d6b6-2224-420a-a189-39111e027283)
 
 Path-based solid walls and rails for fast level blockouts. Use it for straight or curved walls, low cover, guardrails, fences, balcony rails, ramp-side rails, and variable-elevation paths with selectable orientation and interpolation.
 
@@ -50,7 +50,7 @@ Rail posts automatically fit slopes and bend through corners, including upright 
 
 ### [ProtoGizmoWrapper](addons/proto_shape/proto_gizmo_wrapper/README.md)
 
-![A box, a beam and a cylinder reshaped by dragging handles: freely, with Ctrl and with Ctrl + Shift](https://github.com/user-attachments/assets/43e18456-4b1a-452f-8cae-b81d64864c28)
+![A box, a beam and a cylinder reshaped by dragging handles: freely, with Ctrl and with Ctrl + Shift](https://github.com/user-attachments/assets/5a105c23-09ff-4de1-b320-d22d6e4f8d47)
 
 Nest your custom nodes under the `ProtoGizmoWrapper` and start adding custom gizmo functionality with a few lines of code. Embrace the power of dragging your cursor on the screen, with all the complex 3D math handled for you with [ProtoGizmoUtils](addons/proto_shape/proto_gizmo/README.md#protogizmoutils).
 

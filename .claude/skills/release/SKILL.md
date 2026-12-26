@@ -26,11 +26,12 @@ godot --path <copy> --script .claude/skills/release/thumbnail.gd -- "$PWD/addons
 godot --path <copy> --script .claude/skills/release/store_thumbnail.gd -- "$PWD/dist/store-thumbnail.png"
 ```
 
-- The same script renders the README animations of ProtoRamp, ProtoWall and the gizmos: add `ramp`, `wall` or `gizmo` after the target. A folder as target gets the frames of the loop, a `.png` gets one still without cursor and labels. They are not in the repository. Look at the motion, then attach the GIFs to the pull request with `gh pr edit <n> --body-file <body> --attach <file>` (GitHub takes images up to 10 MB) and put the links it returns in the root README:
+- The same script renders the README animations of ProtoRamp, ProtoWall and the gizmos: add `ramp`, `wall` or `gizmo` after the target. A folder as target gets the frames of the loop, a `.png` gets one still without cursor and labels. They are not in the repository. Look at the motion, then attach the GIFs to the pull request with `gh pr edit <n> --body-file <body> --attach <file>` and put the links it returns in the root README. `small_gif.sh` keeps them under 600 KB; its two numbers are colors and loss. The Asset Store refuses GIFs, so the last command makes the same loop as an animated WebP under its limit of 600 KB:
 
 ```sh
 godot --path <copy> --fixed-fps 25 --script .claude/skills/release/store_thumbnail.gd -- <frames folder> ramp
-ffmpeg -framerate 25 -i <frames folder>/%04d.png -vf "split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" -loop 0 proto-ramp.gif
+bash .claude/skills/release/small_gif.sh <frames folder> dist/proto-ramp.gif 64 16    # wall: 64 15, gizmo: 96 11
+ffmpeg -framerate 25 -i <frames folder>/%04d.png -vf fps=12.5 -c:v libwebp_anim -q:v 75 -compression_level 6 -loop 0 dist/proto-ramp.webp    # wall: 67, gizmo: 82
 ```
 
 ## 2. Test
