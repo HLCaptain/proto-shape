@@ -26,7 +26,12 @@ godot --path <copy> --script .claude/skills/release/thumbnail.gd -- "$PWD/addons
 godot --path <copy> --script .claude/skills/release/store_thumbnail.gd -- "$PWD/dist/store-thumbnail.png"
 ```
 
-- The same script renders the README pictures of ProtoRamp, ProtoWall and the gizmos: add `ramp`, `wall` or `gizmo` after the target file. They are not in the repository. Convert them to WebP like the store pictures, attach them to the pull request with `gh pr edit <n> --attach <file>`, and put the links GitHub returns in the root README.
+- The same script renders the README animations of ProtoRamp, ProtoWall and the gizmos: add `ramp`, `wall` or `gizmo` after the target. A folder as target gets the frames of the loop, a `.png` gets one still without cursor and labels. They are not in the repository. Look at the motion, then attach the GIFs to the pull request with `gh pr edit <n> --body-file <body> --attach <file>` (GitHub takes images up to 10 MB) and put the links it returns in the root README:
+
+```sh
+godot --path <copy> --fixed-fps 25 --script .claude/skills/release/store_thumbnail.gd -- <frames folder> ramp
+ffmpeg -framerate 25 -i <frames folder>/%04d.png -vf "split[a][b];[a]palettegen[p];[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle" -loop 0 proto-ramp.gif
+```
 
 ## 2. Test
 

@@ -108,7 +108,7 @@ Generative AI coding assistants were used for version 1.2.0 to write, refactor a
 - **Thumbnail:** the logo beside a staircase and a wall, with the plugin's handles and arrows on both. [SKILL.md](SKILL.md) says how to render `dist/store-thumbnail.png`.
 - **Featured image:** the picture of Power Cell Delivery, `dist/store-featured.png` from `build_zip.sh`.
 - Upload both as WebP, at most 600 KB each: `magick dist/store-thumbnail.png -quality 94 dist/store-thumbnail.webp`, and the same for `store-featured`. Give a replaced picture a new file name; otherwise browsers keep showing the old one.
-- **Video:** the ProtoRamp video, already set. Screenshots are optional; the three README pictures fit, in the same size and style.
+- **Video:** the ProtoRamp video, already set. Screenshots are optional; stills of the three README scenes fit, in the same size and style (`SKILL.md`).
 
 ### 4. Versions tab
 
